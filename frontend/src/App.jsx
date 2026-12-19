@@ -155,13 +155,6 @@ if (!isOnline) {
       }
     />
 
-        <Route path="*"
-            element={
-           <motion.div {...pageVariants} style={{ minHeight: "100vh" }}>
-              <NotFoundPage />
-            </motion.div>
-        }/>
-
 
       </Routes>
     </AnimatePresence>

@@ -18,12 +18,34 @@ import { Server } from "socket.io";
 const app = express();
 const server = http.createServer(app);
 
-// Initialize Socket.IO server
-export const io = new Server(server, {
-  cors: {
-    origin: "*",
+const allowedExactOrigins = new Set([
+  "https://jeevanvriksha.vercel.app",
+]);
+
+const localhostRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  return allowedExactOrigins.has(origin) || localhostRegex.test(origin);
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (isAllowedOrigin(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Not allowed by CORS: ${origin}`));
   },
+  credentials: true,
+};
+
+export const io = new Server(server, {
+  cors: corsOptions,
 });
+
+app.use(express.json({ limit: "4mb" }));
+app.use(cors(corsOptions));
+
 
 // Store online users { userId: socketId }
 export const userSocketMap = {};
@@ -214,12 +236,6 @@ socket.on(
   });
 });
 
-// ===========================
-// Middlewares
-// ===========================
-
-app.use(express.json({ limit: "4mb" }));
-app.use(cors());
 
 // ===========================
 // Health Check

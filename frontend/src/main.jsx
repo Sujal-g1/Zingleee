@@ -7,6 +7,20 @@ import { ChatProvider } from '../context/ChatContext.jsx'
 import { NetworkProvider } from '../context/NetworkContext.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
 
+import { registerSW } from "virtual:pwa-register";
+
+registerSW({
+  immediate: true,
+  onRegisteredSW(swUrl, registration) {
+    if (registration) {
+      // Check for new deployments every hour
+      setInterval(() => {
+        registration.update();
+      }, 60 * 60 * 1000);
+    }
+  },
+});
+
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>

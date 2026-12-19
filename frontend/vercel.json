@@ -8,11 +8,20 @@
           "value": "same-origin-allow-popups"
         }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!sw\\.js|workbox-.*\\.js|manifest\\.webmanifest|registerSW\\.js|pwa-.*\\.png|apple-touch-icon\\.png|zinglee_fvcon2\\.png).*)",
       "destination": "/index.html"
     }
   ]

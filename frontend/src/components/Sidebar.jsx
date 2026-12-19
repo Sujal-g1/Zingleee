@@ -233,12 +233,7 @@ useEffect(() => {
         activeTab={activeTab}
         setSearchResults={setSearchResults}
        />
-
-  <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 12, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: 4 }}>
-          Messages
-   </p>
       </div>
-
       {/* change tab -> friends , req , comm */}
       <div style={{ display: 'flex', gap: 8, padding: '0 12px 8px' }}>
   {["friends", "requests", "communities"].map(tab => (
