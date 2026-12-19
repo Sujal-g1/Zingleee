@@ -19,6 +19,7 @@ import { AuthContext } from '../context/AuthContext'
 import { NetworkContext } from '../context/NetworkContext'
 import { ThemeProvider } from '../context/ThemeContext'
 import { useNavigate } from "react-router-dom"
+import PWAInstallPopup from './components/PWAInstallPopup'
 
 
 
@@ -184,6 +185,7 @@ const App = () => {
             }}
           />
           <AppRoutes />
+          <PWAInstallPopup />
         </div>
       </div>
     </ThemeProvider>
