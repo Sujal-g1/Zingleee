@@ -19,14 +19,16 @@ const app = express();
 const server = http.createServer(app);
 
 const allowedExactOrigins = new Set([
-  "https://jeevanvriksha.vercel.app",
-]);
+  "https://your-zingleee-app.vercel.app", // <-- replace with your actual Zingleee Vercel URL
+  process.env.FRONTEND_URL,
+].filter(Boolean));
 
 const localhostRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 function isAllowedOrigin(origin) {
   if (!origin) return true;
-  return allowedExactOrigins.has(origin) || localhostRegex.test(origin);
+  const cleanOrigin = origin.replace(/\/$/, ""); // strip trailing slash if any
+  return allowedExactOrigins.has(cleanOrigin) || localhostRegex.test(cleanOrigin);
 }
 
 const corsOptions = {
@@ -37,6 +39,8 @@ const corsOptions = {
     return callback(new Error(`Not allowed by CORS: ${origin}`));
   },
   credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 };
 
 export const io = new Server(server, {
