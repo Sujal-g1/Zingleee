@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { useCommunity } from "../../context/CommunityContext";
 import { formatMsgTime } from "../lib/utils";
+import RainFireflyAnim from "./ChatElements/RainFireflyAnim";
 
 const CommunityChatContainer = () => {
   const {
@@ -130,184 +131,249 @@ const CommunityChatContainer = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", position: "relative", minWidth: 0 }}>
-      {/* Clean Navbar: title + drawer toggles only */}
-      <div
-        style={{
-          padding: "14px 18px",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "rgba(0,0,0,0.18)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <button onClick={clearSelectedCommunity} style={iconBtn} title="Back">
-            <ArrowLeft size={16} />
-          </button>
-          <div style={{ minWidth: 0 }}>
-            <strong
-              style={{
-                display: "block",
-                fontSize: 15,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {selectedCommunity.name}
-            </strong>
-            <span style={{ fontSize: 11, opacity: 0.65 }}>
-              {selectedCommunity.memberCount ?? 0} members
-            </span>
-          </div>
-        </div>
+<div
+  style={{
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+    position: "relative",
+    minWidth: 0,
+    overflow: "hidden",
+  }}
+>
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      pointerEvents: "none",
+      zIndex: 0,
+      overflow: "hidden",
+    }}
+  >
+    <RainFireflyAnim />
+  </div>
 
-        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <button onClick={() => openDrawer("info")} style={iconBtn} title="Room Info">
-            <Info size={15} />
-          </button>
-          {canManageRequests && (
-            <button onClick={() => openDrawer("requests")} style={pillBtn}>
-              Requests
-            </button>
-          )}
-          <button onClick={() => openDrawer("members")} style={iconBtn} title="Members">
-            <Users size={15} />
-          </button>
-          {isOwner && (
-            <button onClick={() => openDrawer("settings")} style={iconBtn} title="Settings">
-              <Settings size={15} />
-            </button>
-          )}
-        </div>
+  {/* Clean Navbar: title + drawer toggles only */}
+  <div
+    style={{
+      position: "relative",
+      zIndex: 1,
+      padding: "14px 18px",
+      borderBottom: "1px solid rgba(255,255,255,0.08)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      background: "rgba(0,0,0,0.18)",
+    }}
+  >
+    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+      <button type="button" onClick={clearSelectedCommunity} style={iconBtn} title="Back">
+        <ArrowLeft size={16} />
+      </button>
+      <div style={{ minWidth: 0 }}>
+        <strong
+          style={{
+            display: "block",
+            fontSize: 15,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {selectedCommunity.name}
+        </strong>
+        <span style={{ fontSize: 11, opacity: 0.65 }}>
+          {selectedCommunity.memberCount ?? 0} members
+        </span>
       </div>
+    </div>
 
-      {/* Messages */}
-      <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-        {communityMessages.length >= 30 && (
-          <button
-            onClick={() =>
-              getCommunityMessages(selectedCommunity._id, {
-                before: communityMessages[0]?._id,
-                append: true,
-              })
-            }
-            disabled={loadingMessages}
-            style={{ alignSelf: "center", ...pillBtn }}
-          >
-            {loadingMessages ? "Loading..." : "Load older messages"}
-          </button>
-        )}
+    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+      <button type="button" onClick={() => openDrawer("info")} style={iconBtn} title="Room Info">
+        <Info size={15} />
+      </button>
+      {canManageRequests && (
+        <button type="button" onClick={() => openDrawer("requests")} style={pillBtn}>
+          Requests
+        </button>
+      )}
+      <button type="button" onClick={() => openDrawer("members")} style={iconBtn} title="Members">
+        <Users size={15} />
+      </button>
+      {isOwner && (
+        <button type="button" onClick={() => openDrawer("settings")} style={iconBtn} title="Settings">
+          <Settings size={15} />
+        </button>
+      )}
+    </div>
+  </div>
 
-        {communityMessages.map((msg) => {
-          const isMine = msg.sender?.alias === myMembership?.alias;
-          return (
-            <div
-              key={msg._id}
-              style={{
-                alignSelf: isMine ? "flex-end" : "flex-start",
-                maxWidth: "78%",
-                padding: "10px 13px",
-                borderRadius: 14,
-                background: isMine ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.08)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--accent2)" }}>
-                  {msg.sender?.alias || "Anonymous"}
-                </span>
-                <span style={{ fontSize: 10, opacity: 0.55 }}>{formatMsgTime(msg.createdAt)}</span>
-              </div>
+  {/* Messages */}
+  <div
+    style={{
+      position: "relative",
+      zIndex: 1,
+      flex: 1,
+      overflowY: "auto",
+      padding: 16,
+      display: "flex",
+      flexDirection: "column",
+      gap: 10,
+    }}
+  >
+    {communityMessages.length >= 30 && (
+      <button
+        type="button"
+        onClick={() =>
+          getCommunityMessages(selectedCommunity._id, {
+            before: communityMessages[0]?._id,
+            append: true,
+          })
+        }
+        disabled={loadingMessages}
+        style={{ alignSelf: "center", ...pillBtn }}
+      >
+        {loadingMessages ? "Loading..." : "Load older messages"}
+      </button>
+    )}
 
-              {msg.replyTo && (
-                <div style={{ fontSize: 11, opacity: 0.7, borderLeft: "2px solid var(--accent)", paddingLeft: 6, marginBottom: 6 }}>
-                  Replying to {msg.replyTo.senderAlias}: {msg.replyTo.isDeleted ? "Deleted message" : msg.replyTo.content}
-                </div>
-              )}
+    {communityMessages.map((msg) => {
+      const isMine = msg.sender?.alias === myMembership?.alias;
+      return (
+        <div
+          key={msg._id}
+          style={{
+            alignSelf: isMine ? "flex-end" : "flex-start",
+            maxWidth: "78%",
+            padding: "10px 13px",
+            borderRadius: 14,
+            background: isMine ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.05)",
+            border: "1px solid rgba(255,255,255,0.08)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: "var(--accent2)" }}>
+              {msg.sender?.alias || "Anonymous"}
+            </span>
+            <span style={{ fontSize: 10, opacity: 0.55 }}>{formatMsgTime(msg.createdAt)}</span>
+          </div>
 
-              {msg.isDeleted ? (
-                <p style={{ margin: 0, fontSize: 12, fontStyle: "italic", opacity: 0.55 }}>
-                  Message removed ({msg.deletedByRole || "deleted"})
-                </p>
-              ) : (
-                <p style={{ margin: 0, fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{msg.content}</p>
-              )}
+          {msg.replyTo && (
+            <div style={{ fontSize: 11, opacity: 0.7, borderLeft: "2px solid var(--accent)", paddingLeft: 6, marginBottom: 6 }}>
+              Replying to {msg.replyTo.senderAlias}: {msg.replyTo.isDeleted ? "Deleted message" : msg.replyTo.content}
+            </div>
+          )}
 
-              {!msg.isDeleted && (
-                <div style={{ display: "flex", gap: 10, marginTop: 6, fontSize: 11, opacity: 0.65 }}>
-                  <button onClick={() => setReplyTo(msg)} style={linkBtn}>
-                    Reply
-                  </button>
-                  {(isMine || canModerate) && (
-                    <button
-                      onClick={() => deleteCommunityMessage(selectedCommunity._id, msg._id)}
-                      style={{ ...linkBtn, color: "#fda4af" }}
-                    >
-                      <Trash2 size={11} /> Delete
-                    </button>
-                  )}
-                </div>
+          {msg.isDeleted ? (
+            <p style={{ margin: 0, fontSize: 12, fontStyle: "italic", opacity: 0.55 }}>
+              Message removed ({msg.deletedByRole || "deleted"})
+            </p>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{msg.content}</p>
+          )}
+
+          {!msg.isDeleted && (
+            <div style={{ display: "flex", gap: 10, marginTop: 6, fontSize: 11, opacity: 0.65 }}>
+              <button type="button" onClick={() => setReplyTo(msg)} style={linkBtn}>
+                Reply
+              </button>
+              {(isMine || canModerate) && (
+                <button
+                  type="button"
+                  onClick={() => deleteCommunityMessage(selectedCommunity._id, msg._id)}
+                  style={{ ...linkBtn, color: "#fda4af" }}
+                >
+                  <Trash2 size={11} /> Delete
+                </button>
               )}
             </div>
-          );
-        })}
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Reply banner */}
-      {replyTo && (
-        <div style={{ padding: "6px 16px", background: "rgba(255,255,255,0.05)", display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-          <span>Replying to <strong>{replyTo.senderAlias}</strong></span>
-          <button onClick={() => setReplyTo(null)} style={linkBtn}>Cancel</button>
+          )}
         </div>
-      )}
+      );
+    })}
+    <div ref={bottomRef} />
+  </div>
 
-      {/* Composer */}
-      {isMuted ? (
-        <div style={{ padding: 14, borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 8, fontSize: 13, opacity: 0.75 }}>
-          <Lock size={15} /> You are muted in this community.
-        </div>
-      ) : (
-        <form
-          onSubmit={handleSend}
-          style={{ padding: 12, borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: 8 }}
-        >
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={`Post as ${myMembership?.alias || "member"}...`}
-            style={{
-              flex: 1,
-              padding: "10px 14px",
-              borderRadius: 12,
-              border: "1px solid rgba(255,255,255,0.1)",
-              background: "rgba(0,0,0,0.25)",
-              color: "white",
-              outline: "none",
-            }}
-          />
-          <button
-            type="submit"
-            style={{
-              padding: "0 16px",
-              borderRadius: 12,
-              border: "none",
-              background: "var(--accent)",
-              color: "white",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              cursor: "pointer",
-            }}
-          >
-            <Send size={15} />
-          </button>
-        </form>
-      )}
+  {/* Reply banner */}
+  {replyTo && (
+    <div
+      style={{
+        position: "relative",
+        zIndex: 1,
+        padding: "6px 16px",
+        background: "rgba(255,255,255,0.05)",
+        display: "flex",
+        justifyContent: "space-between",
+        fontSize: 12,
+      }}
+    >
+      <span>Replying to <strong>{replyTo.senderAlias}</strong></span>
+      <button type="button" onClick={() => setReplyTo(null)} style={linkBtn}>Cancel</button>
+    </div>
+  )}
+
+  {/* Composer */}
+  {isMuted ? (
+    <div
+      style={{
+        position: "relative",
+        zIndex: 1,
+        padding: 14,
+        borderTop: "1px solid rgba(255,255,255,0.08)",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        fontSize: 13,
+        opacity: 0.75,
+      }}
+    >
+      <Lock size={15} /> You are muted in this community.
+    </div>
+  ) : (
+    <form
+      onSubmit={handleSend}
+      style={{
+        position: "relative",
+        zIndex: 1,
+        padding: 12,
+        borderTop: "1px solid rgba(255,255,255,0.08)",
+        display: "flex",
+        gap: 8,
+      }}
+    >
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={`Post as ${myMembership?.alias || "member"}...`}
+        style={{
+          flex: 1,
+          padding: "10px 14px",
+          borderRadius: 12,
+          border: "1px solid rgba(255,255,255,0.1)",
+          background: "rgba(0,0,0,0.25)",
+          color: "white",
+          outline: "none",
+        }}
+      />
+      <button
+        type="submit"
+        style={{
+          padding: "0 16px",
+          borderRadius: 12,
+          border: "none",
+          background: "var(--accent)",
+          color: "white",
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          cursor: "pointer",
+        }}
+      >
+        <Send size={15} />
+      </button>
+    </form>
+  )}
 
       {/* Right Sidebar Drawer */}
       <AnimatePresence>
