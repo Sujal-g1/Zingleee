@@ -2,11 +2,14 @@ import React, { useContext, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Sidebar from '../components/Sidebar'
 import ChatContainer from '../components/ChatContainer'
+import CommunityChatContainer from '../components/CommunityChatContainer'
 import RightSidebar from '../components/RightSidebar'
 import { ChatContext } from '../../context/ChatContext'
+import { CommunityContext } from '../../context/CommunityContext'
 
 const Homepage = () => {
   const { selectedUser } = useContext(ChatContext)
+  const { selectedCommunity } = useContext(CommunityContext)
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
   const [showRightSidebar, setShowRightSidebar] = useState(false)
@@ -17,6 +20,21 @@ const Homepage = () => {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
+
+  // Close overlays when switching between DM and Community conversations
+  useEffect(() => {
+    setShowRightSidebar(false)
+    setShowSidebar(false)
+  }, [selectedUser?._id, selectedCommunity?._id])
+
+  const hasActiveConversation = Boolean(selectedUser || selectedCommunity)
+
+  const renderMainPane = () => {
+    if (selectedCommunity) {
+      return <CommunityChatContainer />
+    }
+    return <ChatContainer setShowRightSidebar={setShowRightSidebar} />
+  }
 
   return (
     <div style={{
@@ -38,18 +56,16 @@ const Homepage = () => {
           display: 'flex',
         }}
       >
-
         {isMobile ? (
           /* ─── MOBILE ─── */
           <>
-            {/* Show sidebar or chat depending on selected user */}
-            {!selectedUser ? (
+            {!hasActiveConversation ? (
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Sidebar />
               </div>
             ) : (
               <div style={{ flex: 1, minWidth: 0 }}>
-                <ChatContainer setShowRightSidebar={setShowRightSidebar} />
+                {renderMainPane()}
               </div>
             )}
 
@@ -85,15 +101,14 @@ const Homepage = () => {
                     }}
                   >
                     <Sidebar />
-
                   </motion.div>
                 </>
               )}
             </AnimatePresence>
 
-            {/* RIGHT SIDEBAR OVERLAY */}
+            {/* RIGHT SIDEBAR OVERLAY (DM only) */}
             <AnimatePresence>
-              {showRightSidebar && (
+              {showRightSidebar && selectedUser && !selectedCommunity && (
                 <>
                   <motion.div
                     initial={{ opacity: 0 }}
@@ -124,7 +139,6 @@ const Homepage = () => {
                     }}
                   >
                     <RightSidebar setShowRightSidebar={setShowRightSidebar} />
-                    
                   </motion.div>
                 </>
               )}
@@ -140,18 +154,10 @@ const Homepage = () => {
 
             {/* Chat area — fills remaining space */}
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-              <ChatContainer setShowRightSidebar={setShowRightSidebar} />
+              {renderMainPane()}
             </div>
-
-            {/* Right sidebar — only when a user is selected */}
-            {/* {selectedUser && (
-              <div style={{ width: 260, flexShrink: 0 }}>
-                <RightSidebar />
-              </div>
-            )} */}
           </>
         )}
-
       </motion.div>
     </div>
   )
