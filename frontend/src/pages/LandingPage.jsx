@@ -87,7 +87,7 @@ useEffect(() => {
             transition={{ duration: 0.4 }}
             style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)', margin: 0, letterSpacing: '0.02em' }}
           >
-          Meet. Match. Message.
+            Talk. Tribe. Privately.
           </motion.p>
         )}
       </AnimatePresence>
