@@ -1,209 +1,196 @@
+// backend/community/services/joinRequestService.js
 import mongoose from "mongoose";
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import CommunityJoinRequest from "../models/CommunityJoinRequest.js";
+import { generateUniqueAlias } from "../utils/generateAlias.js";
 
-/**
- * Request to join a community
- */
-export const requestToJoin = async ({
-  communityId,
-  userId,
-  message = "",
-}) => {
-
-  // Community exists?
+export const requestToJoin = async ({ communityId, userId, message = "" }) => {
   const community = await Community.findById(communityId);
-
-  if (!community) {
-    throw new Error("Community not found.");
+  if (!community || community.status !== "active") {
+    throw new Error("Community not found or inactive.");
   }
 
-  // Already a member?
-  const existingMember = await CommunityMember.findOne({
+  const existingMember = await CommunityMember.findOne({ communityId, userId });
+  if (existingMember) {
+    if (existingMember.status === "banned") {
+      throw new Error("You are banned from this community.");
+    }
+    throw new Error("You are already a member of this community.");
+  }
+
+  if (community.visibility === "private") {
+    throw new Error("This community is private and requires an invite.");
+  }
+
+  const existingPending = await CommunityJoinRequest.findOne({
     communityId,
     userId,
+    status: "pending",
+  });
+  if (existingPending) {
+    throw new Error("Join request already pending.");
+  }
+
+  // Public communities can auto-enroll immediately
+  if (community.visibility === "public") {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    try {
+      const alias = await generateUniqueAlias(communityId, session);
+      const [member] = await CommunityMember.create(
+        [
+          {
+            communityId,
+            userId,
+            role: "member",
+            alias,
+            status: "active",
+          },
+        ],
+        { session }
+      );
+
+      await Community.findByIdAndUpdate(
+        communityId,
+        { $inc: { memberCount: 1 } },
+        { session }
+      );
+
+      await session.commitTransaction();
+      return { joined: true, member };
+    } catch (error) {
+      await session.abortTransaction();
+      throw error;
+    } finally {
+      session.endSession();
+    }
+  }
+
+  const request = await CommunityJoinRequest.create({
+    communityId,
+    userId,
+    message: message.trim(),
+    status: "pending",
   });
 
-  if (existingMember) {
-    throw new Error("You are already a member.");
-  }
-
-  // Already requested?
-  const existingRequest =
-    await CommunityJoinRequest.findOne({
-      communityId,
-      userId,
-      status: "pending",
-    });
-
-  if (existingRequest) {
-    throw new Error(
-      "Join request already pending."
-    );
-  }
-
-  const request =
-    await CommunityJoinRequest.create({
-      communityId,
-      userId,
-      message,
-    });
-
-  return request;
+  return { joined: false, request };
 };
 
-/**
- * Cancel Join Request
- */
-export const cancelJoinRequest = async (
-  communityId,
-  userId
-) => {
+export const cancelJoinRequest = async (communityId, userId) => {
+  const updated = await CommunityJoinRequest.findOneAndUpdate(
+    { communityId, userId, status: "pending" },
+    { status: "cancelled", reviewedAt: new Date() },
+    { new: true }
+  );
 
-  const deleted =
-    await CommunityJoinRequest.findOneAndDelete({
-
-      communityId,
-
-      userId,
-
-      status: "pending",
-
-    });
-
-  if (!deleted) {
-    throw new Error(
-      "No pending request found."
-    );
+  if (!updated) {
+    throw new Error("No pending request found.");
   }
 
   return true;
 };
 
-/**
- * Get My Join Request
- */
-export const getMyRequest = async (
-  communityId,
-  userId
-) => {
-
-  return await CommunityJoinRequest.findOne({
-
-    communityId,
-
-    userId,
-
-  });
-
+export const getMyRequest = async (communityId, userId) => {
+  return CommunityJoinRequest.findOne({ communityId, userId }).sort({ createdAt: -1 });
 };
 
-// get all pending requests for a community, used by owner/admin to approve/reject requests
 export const getPendingRequests = async (communityId) => {
+  const community = await Community.findById(communityId).select("isAnonymous");
+  const requests = await CommunityJoinRequest.find({
+    communityId,
+    status: "pending",
+  })
+    .populate("userId", "fullName username profilePic")
+    .sort({ createdAt: 1 });
 
-  return await CommunityJoinRequest
-    .find({
-      communityId,
-      status: "pending",
-    })
-    .populate(
-      "userId",
-      "fullName username profilePic"
-    )
-    .sort({
-      createdAt: 1,
-    });
+  if (!community?.isAnonymous) {
+    return requests;
+  }
 
+  // Hide real user profiles for pending applicants in anonymous communities
+  return requests.map((reqDoc) => {
+    const obj = reqDoc.toObject();
+    obj.applicant = { label: "Anonymous Applicant" };
+    delete obj.userId;
+    return obj;
+  });
 };
 
-// approve req
-export const approveJoinRequest = async (requestId) => {
-
+export const approveJoinRequest = async (requestId, reviewerId) => {
   const session = await mongoose.startSession();
-
   session.startTransaction();
 
   try {
-
     const request = await CommunityJoinRequest.findById(requestId).session(session);
-
     if (!request) {
       throw new Error("Join request not found.");
     }
-
     if (request.status !== "pending") {
       throw new Error("Request already processed.");
     }
 
-    // Check if already a member
     const existingMember = await CommunityMember.findOne({
       communityId: request.communityId,
       userId: request.userId,
     }).session(session);
 
     if (existingMember) {
+      if (existingMember.status === "banned") {
+        throw new Error("Cannot approve a banned user; unban first.");
+      }
       throw new Error("User is already a member.");
     }
 
-    // Create member
+    const alias = await generateUniqueAlias(request.communityId, session);
+
     await CommunityMember.create(
-      [{
-        communityId: request.communityId,
-        userId: request.userId,
-        role: "member",
-      }],
+      [
+        {
+          communityId: request.communityId,
+          userId: request.userId,
+          role: "member",
+          alias,
+          status: "active",
+        },
+      ],
       { session }
     );
 
-    // Update request
     request.status = "approved";
+    request.reviewedBy = reviewerId;
+    request.reviewedAt = new Date();
     await request.save({ session });
 
-    // Increase member count
     await Community.findByIdAndUpdate(
       request.communityId,
-      {
-        $inc: {
-          memberCount: 1,
-        },
-      },
+      { $inc: { memberCount: 1 } },
       { session }
     );
 
     await session.commitTransaction();
-
     return request;
-
   } catch (error) {
-
     await session.abortTransaction();
     throw error;
-
   } finally {
-
     session.endSession();
-
   }
-
 };
 
-
-export const rejectJoinRequest = async (requestId) => {
-
-  const request =
-    await CommunityJoinRequest.findById(requestId);
-
+export const rejectJoinRequest = async (requestId, reviewerId) => {
+  const request = await CommunityJoinRequest.findById(requestId);
   if (!request) {
     throw new Error("Join request not found.");
   }
-
   if (request.status !== "pending") {
     throw new Error("Request already processed.");
   }
 
   request.status = "rejected";
-
+  request.reviewedBy = reviewerId;
+  request.reviewedAt = new Date();
   await request.save();
 
   return request;

@@ -1,39 +1,35 @@
+// backend/community/utils/getCommunityId.js
+import mongoose from "mongoose";
 import CommunityJoinRequest from "../models/CommunityJoinRequest.js";
 import CommunityMember from "../models/CommunityMember.js";
+import CommunityMessage from "../models/CommunityMessage.js";
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 export const getCommunityId = async (req) => {
-
-  // Community routes
   if (req.params.id) {
-    return req.params.id;
+    return isValidId(req.params.id) ? req.params.id : null;
   }
 
-  // Join Request routes
-  if (req.params.requestId) {
-
-    const request = await CommunityJoinRequest.findById(
-      req.params.requestId
-    );
-
-    if (!request) {
-      return null;
-    }
-
-    return request.communityId;
+  if (req.params.requestId && isValidId(req.params.requestId)) {
+    const request = await CommunityJoinRequest.findById(req.params.requestId)
+      .select("communityId")
+      .lean();
+    return request?.communityId ?? null;
   }
 
-  // Member routes
-  if (req.params.memberId) {
+  if (req.params.memberId && isValidId(req.params.memberId)) {
+    const member = await CommunityMember.findById(req.params.memberId)
+      .select("communityId")
+      .lean();
+    return member?.communityId ?? null;
+  }
 
-    const member = await CommunityMember.findById(
-      req.params.memberId
-    );
-
-    if (!member) {
-      return null;
-    }
-
-    return member.communityId;
+  if (req.params.messageId && isValidId(req.params.messageId)) {
+    const message = await CommunityMessage.findById(req.params.messageId)
+      .select("communityId")
+      .lean();
+    return message?.communityId ?? null;
   }
 
   return null;

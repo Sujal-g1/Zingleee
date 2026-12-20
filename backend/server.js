@@ -6,12 +6,13 @@ import http from "http";
 import { connectDB } from "./config/db.js";
 import userRouter from "./routes/userRoutes.js";
 import friendRouter from "./routes/friendRoutes.js";
+import feedbackRouter from "./routes/feedbackRoutes.js";
 import messageRouter from "./routes/messageRoutes.js";
-import communityRouter from "./community/routes/communityRoutes.js";
-import joinRequestRouter from "./community/routes/joinRequestRoutes.js";
+
 import communityMemberRouter from "./community/routes/communityMemberRoutes.js";
+import joinRequestRouter from "./community/routes/joinRequestRoutes.js";
 import communityMessageRouter from "./community/routes/communityMessageRoutes.js";
-import feedbackRoutes from "./routes/feedbackRoutes.js";
+import communityRouter from "./community/routes/communityRoutes.js";
 
 import { Server } from "socket.io";
 
@@ -258,11 +259,13 @@ app.use("/api/status", (req, res) => res.send("Server is running"));
 app.use("/api/auth", userRouter);
 app.use("/api/friends", friendRouter);
 app.use("/api/messages", messageRouter);
-app.use( "/api/community", communityMessageRouter );
-app.use("/api/community", communityRouter);
+
+app.use("/api/community", communityMemberRouter);
 app.use("/api/community", joinRequestRouter);
-app.use( "/api/community", communityMemberRouter );
-app.use("/api/feedback", feedbackRoutes);
+app.use("/api/community", communityMessageRouter);
+app.use("/api/community", communityRouter);
+
+app.use("/api/feedback", feedbackRouter);
 
 
 // ===========================

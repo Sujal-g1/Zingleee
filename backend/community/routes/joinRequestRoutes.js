@@ -1,62 +1,22 @@
 import express from "express";
 import { protectRoute } from "../../middleware/auth.js";
-import { getPendingRequests } from "../controllers/joinRequestController.js";
-import { approveJoinRequest } from "../controllers/joinRequestController.js";
-import { rejectJoinRequest, } from "../controllers/joinRequestController.js";
-import { requestToJoin, cancelJoinRequest, getMyJoinRequest, } from "../controllers/joinRequestController.js";
-import { communityPermission, } from "../middleware/communityPermission.js";
+import { communityPermission } from "../middleware/communityPermission.js";
+import {
+  requestToJoin,
+  cancelJoinRequest,
+  getMyJoinRequest,
+  getPendingRequests,
+  approveJoinRequest,
+  rejectJoinRequest,
+} from "../controllers/joinRequestController.js";
 
-const joinRequestRouter = express.Router();
+const router = express.Router();
 
-/**
- * Request to Join Community
- */
-joinRequestRouter.post(
-  "/:id/request",
-  protectRoute,
-  requestToJoin
-);
+router.post("/:id/request", protectRoute, requestToJoin);
+router.delete("/:id/request", protectRoute, cancelJoinRequest);
+router.get("/:id/request", protectRoute, getMyJoinRequest);
+router.get("/:id/requests", protectRoute, communityPermission(["member:approve"]), getPendingRequests);
+router.patch("/request/:requestId/approve", protectRoute, communityPermission(["member:approve"]), approveJoinRequest);
+router.patch("/request/:requestId/reject", protectRoute, communityPermission(["member:reject"]), rejectJoinRequest);
 
-/**
- * Cancel Join Request
- */
-joinRequestRouter.delete(
-  "/:id/request",
-  protectRoute,
-  cancelJoinRequest
-);
-
-/**
- * Get My Join Request
- */
-joinRequestRouter.get(
-  "/:id/request",
-  protectRoute,
-  getMyJoinRequest
-);
-
-// get all pending requests for a community, used by owner/admin to approve/reject requests
-joinRequestRouter.get(
-  "/:id/requests",
-  protectRoute,
-  communityPermission(["member:approve"]),
-  getPendingRequests
-);
-
-joinRequestRouter.patch(
-  "/request/:requestId/approve",
-  protectRoute,
-  communityPermission(["member:approve"]),
-  approveJoinRequest
-);
-
-joinRequestRouter.patch(
-  "/request/:requestId/reject",
-  protectRoute,
-  communityPermission([
-    "member:reject",
-  ]),
-  rejectJoinRequest
-);
-
-export default joinRequestRouter;
+export default router;

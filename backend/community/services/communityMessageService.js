@@ -1,283 +1,187 @@
+// backend/community/services/communityMessageService.js
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import CommunityMessage from "../models/CommunityMessage.js";
-import { COMMUNITY_PERMISSIONS, } from "../config/permissions.js";
+import { COMMUNITY_PERMISSIONS, ROLE_RANK, TTL_OPTIONS_MS } from "../config/permissions.js";
 
-/**
- * Check whether a user is an active member
- * of a community.
- */
-const getActiveMember = async (communityId, userId) => {
-  return await CommunityMember.findOne({
-    communityId,
-    userId,
-    status: "active",
-  });
-};
-
-/**
- * Convert Community messageTTL into milliseconds.
- */
-const getTTLInMilliseconds = (messageTTL) => {
-  const ttlMap = {
-    "30m": 30 * 60 * 1000,
-    "1h": 60 * 60 * 1000,
-    "6h": 6 * 60 * 60 * 1000,
-    "24h": 24 * 60 * 60 * 1000,
-    "7d": 7 * 24 * 60 * 60 * 1000,
-  };
-
-  return ttlMap[messageTTL] || ttlMap["1h"];
-};
-
-/**
- * Calculate message expiration time
- * using the community's messageTTL setting.
- */
 const calculateExpiresAt = (messageTTL) => {
-  const ttl = getTTLInMilliseconds(messageTTL);
-
-  return new Date(Date.now() + ttl);
+  const ms = TTL_OPTIONS_MS[messageTTL];
+  if (ms === undefined) return new Date(Date.now() + TTL_OPTIONS_MS["1h"]);
+  if (ms === null) return null;
+  return new Date(Date.now() + ms);
 };
 
-/**
- * Send a community message.
- */
+const getMemberForMessaging = async (communityId, userId) => {
+  const member = await CommunityMember.findOne({ communityId, userId });
+  if (!member || member.status === "banned") {
+    throw new Error("You do not have access to this community.");
+  }
+
+  if (
+    member.status === "muted" &&
+    member.mutedUntil &&
+    new Date(member.mutedUntil) <= new Date()
+  ) {
+    member.status = "active";
+    member.mutedUntil = null;
+    await member.save();
+  }
+
+  return member;
+};
+
+const formatMessage = (msgDoc, isAnonymous) => {
+  const m = msgDoc.toObject ? msgDoc.toObject() : msgDoc;
+  return {
+    _id: m._id,
+    communityId: m.communityId,
+    content: m.isDeleted ? "" : m.content,
+    messageType: m.messageType,
+    mediaUrl: m.isDeleted ? "" : m.mediaUrl,
+    replyTo: m.replyTo,
+    isDeleted: m.isDeleted,
+    deletedByRole: m.deletedByRole,
+    expiresAt: m.expiresAt,
+    createdAt: m.createdAt,
+    sender: isAnonymous
+      ? { alias: m.senderAlias, isAnonymous: true }
+      : {
+          alias: m.senderAlias,
+          isAnonymous: false,
+          user: m.senderId,
+        },
+  };
+};
+
 export const sendCommunityMessage = async ({
   communityId,
   userId,
-  content,
+  content = "",
   messageType = "text",
   mediaUrl = "",
   replyTo = null,
 }) => {
-  // Community must exist
   const community = await Community.findById(communityId);
-
-  if (!community) {
-    throw new Error("Community not found.");
+  if (!community || community.status !== "active") {
+    throw new Error("Community not found or inactive.");
   }
 
-  // Community must be active
-  if (community.status !== "active") {
-    throw new Error(
-      "This community is not currently active."
-    );
+  const member = await getMemberForMessaging(communityId, userId);
+  if (member.status === "muted") {
+    throw new Error("You are currently muted in this community.");
   }
 
-  // Sender must be an active member
-  const member = await getActiveMember(
-    communityId,
-    userId
-  );
-
-  if (!member) {
-    throw new Error(
-      "You are not an active member of this community."
-    );
+  if (messageType === "text" && !content.trim()) {
+    throw new Error("Message content is required.");
   }
 
-  // Text message must contain content
-  if (
-    messageType === "text" &&
-    (!content || !content.trim())
-  ) {
-    throw new Error(
-      "Message content is required."
-    );
-  }
-
-  // Validate reply target if supplied
   if (replyTo) {
-    const replyMessage =
-      await CommunityMessage.findOne({
-        _id: replyTo,
-        communityId,
-      });
-
-    if (!replyMessage) {
-      throw new Error(
-        "Reply message not found in this community."
-      );
+    const replyTarget = await CommunityMessage.findOne({ _id: replyTo, communityId });
+    if (!replyTarget) {
+      throw new Error("Reply message not found in this community.");
     }
   }
 
-  // Create message
-  const message =
-    await CommunityMessage.create({
-      communityId,
-      senderId: userId,
-      content: content || "",
-      messageType,
-      mediaUrl,
-      replyTo,
-      expiresAt:
-        calculateExpiresAt(
-          community.messageTTL
-        ),
-    });
+  const message = await CommunityMessage.create({
+    communityId,
+    senderId: userId,
+    senderAlias: member.alias,
+    content: content.trim(),
+    messageType,
+    mediaUrl,
+    replyTo,
+    expiresAt: calculateExpiresAt(community.messageTTL),
+  });
 
-  // Return populated sender information
-  return await CommunityMessage.findById(
-    message._id
-  ).populate(
-    "senderId",
-    "fullName username profilePic"
-  );
+  const populated = await CommunityMessage.findById(message._id)
+    .populate("senderId", "fullName username profilePic")
+    .populate("replyTo", "senderAlias content messageType isDeleted");
+
+  return formatMessage(populated, community.isAnonymous);
 };
 
-/**
- * Get community messages.
- */
 export const getCommunityMessages = async ({
   communityId,
   userId,
   limit = 30,
+  before = null,
 }) => {
-  // Community must exist
-  const community = await Community.findById(
-    communityId
-  );
-
-  if (!community) {
-    throw new Error("Community not found.");
+  const community = await Community.findById(communityId).select("isAnonymous status");
+  if (!community || community.status !== "active") {
+    throw new Error("Community not found or inactive.");
   }
 
-  // User must be an active member
-  const member = await getActiveMember(
+  await getMemberForMessaging(communityId, userId);
+
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 30));
+  const query = {
     communityId,
-    userId
-  );
+    isDeleted: false,
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+  };
 
-  if (!member) {
-    throw new Error(
-      "You are not an active member of this community."
-    );
+  if (before) {
+    query._id = { $lt: before };
   }
 
-  const messages =
-    await CommunityMessage.find({
-      communityId,
-      isDeleted: false,
-    })
-      .populate(
-        "senderId",
-        "fullName username profilePic"
-      )
-      .populate(
-        "replyTo",
-        "senderId content messageType"
-      )
-      .sort({
-        createdAt: -1,
-      })
-      .limit(Number(limit));
+  const messages = await CommunityMessage.find(query)
+    .populate("senderId", "fullName username profilePic")
+    .populate("replyTo", "senderAlias content messageType isDeleted")
+    .sort({ createdAt: -1 })
+    .limit(safeLimit);
 
-  return messages.reverse();
+  return messages
+    .reverse()
+    .map((msg) => formatMessage(msg, Boolean(community.isAnonymous)));
 };
 
-/**
- * Get one community message.
- */
-export const getCommunityMessage = async ({
-  communityId,
-  userId,
-  messageId,
-}) => {
-  // User must be an active member
-  const member = await getActiveMember(
-    communityId,
-    userId
-  );
+export const getCommunityMessage = async ({ communityId, userId, messageId }) => {
+  const community = await Community.findById(communityId).select("isAnonymous");
+  if (!community) throw new Error("Community not found.");
 
-  if (!member) {
-    throw new Error(
-      "You are not an active member of this community."
-    );
-  }
+  await getMemberForMessaging(communityId, userId);
 
-  const message =
-    await CommunityMessage.findOne({
-      _id: messageId,
-      communityId,
-      isDeleted: false,
-    })
-      .populate(
-        "senderId",
-        "fullName username profilePic"
-      )
-      .populate(
-        "replyTo",
-        "senderId content messageType"
-      );
-
-  if (!message) {
-    throw new Error(
-      "Community message not found."
-    );
-  }
-
-  return message;
-};
-
-/**
- * Delete a community message.
- *
- * Currently only the sender can delete
- * their own message.
- */
-export const deleteCommunityMessage = async ({
-  communityId,
-  userId,
-  messageId,
-}) => {
   const message = await CommunityMessage.findOne({
     _id: messageId,
     communityId,
-  });
+    isDeleted: false,
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+  })
+    .populate("senderId", "fullName username profilePic")
+    .populate("replyTo", "senderAlias content messageType isDeleted");
 
-  if (!message) {
-    throw new Error(
-      "Community message not found."
-    );
-  }
+  if (!message) throw new Error("Community message not found.");
+  return formatMessage(message, Boolean(community.isAnonymous));
+};
 
-  const member = await getActiveMember(
-    communityId,
-    userId
-  );
+export const deleteCommunityMessage = async ({ communityId, userId, messageId }) => {
+  const message = await CommunityMessage.findOne({ _id: messageId, communityId });
+  if (!message) throw new Error("Community message not found.");
 
-  if (!member) {
-    throw new Error(
-      "You are not an active member of this community."
-    );
-  }
-
-  const isSender =
-    message.senderId.toString() ===
-    userId.toString();
+  const member = await getMemberForMessaging(communityId, userId);
+  const isSender = message.senderId.toString() === userId.toString();
 
   if (!isSender) {
-    const rolePermissions =
-      COMMUNITY_PERMISSIONS[member.role] || [];
-
-    const canModerate =
-      rolePermissions.includes(
-        "message:moderate"
-      );
-
-    if (!canModerate) {
-      throw new Error(
-        "You do not have permission to delete this message."
-      );
+    const perms = COMMUNITY_PERMISSIONS[member.role] || [];
+    if (!perms.includes("message:moderate")) {
+      throw new Error("You do not have permission to delete this message.");
     }
   }
 
   message.isDeleted = true;
+  message.deletedByRole = isSender ? "self" : member.role;
   message.content = "";
   message.mediaUrl = "";
+  // Expire soft-deleted tombstones promptly
+  message.expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
   await message.save();
 
-  return message;
+  return {
+    _id: message._id,
+    communityId: message.communityId,
+    isDeleted: true,
+    deletedByRole: message.deletedByRole,
+    roleRank: ROLE_RANK[member.role] || 1,
+  };
 };

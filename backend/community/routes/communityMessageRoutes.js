@@ -1,7 +1,6 @@
 import express from "express";
-
 import { protectRoute } from "../../middleware/auth.js";
-
+import { communityPermission } from "../middleware/communityPermission.js";
 import {
   sendCommunityMessage,
   getCommunityMessages,
@@ -11,40 +10,9 @@ import {
 
 const router = express.Router();
 
-/**
- * Send Community Message
- */
-router.post(
-  "/:id/messages",
-  protectRoute,
-  sendCommunityMessage
-);
-
-/**
- * Get Community Messages
- */
-router.get(
-  "/:id/messages",
-  protectRoute,
-  getCommunityMessages
-);
-
-/**
- * Get One Community Message
- */
-router.get(
-  "/:id/messages/:messageId",
-  protectRoute,
-  getCommunityMessage
-);
-
-/**
- * Delete Community Message
- */
-router.delete(
-  "/:id/messages/:messageId",
-  protectRoute,
-  deleteCommunityMessage
-);
+router.post("/:id/messages", protectRoute, communityPermission(["message:send"]), sendCommunityMessage);
+router.get("/:id/messages", protectRoute, getCommunityMessages);
+router.get("/:id/messages/:messageId", protectRoute, getCommunityMessage);
+router.delete("/:id/messages/:messageId", protectRoute, communityPermission(["message:delete"]), deleteCommunityMessage);
 
 export default router;

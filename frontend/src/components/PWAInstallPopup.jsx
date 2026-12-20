@@ -160,7 +160,7 @@ const PWAInstallPopup = () => {
                 
                 </div>
 
-                <button
+                {/* <button
                   onClick={handleDismiss}
                   aria-label="Close install popup"
                   style={{
@@ -184,7 +184,8 @@ const PWAInstallPopup = () => {
                   }}
                 >
                   <X size={15} />
-                </button>
+                </button> */}
+
               </div>
 
               <p

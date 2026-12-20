@@ -1,9 +1,7 @@
 import express from "express";
-
 import { protectRoute } from "../../middleware/auth.js";
 import { communityPermission } from "../middleware/communityPermission.js";
 import { validateCommunity } from "../validators/communityValidator.js";
-import { getCommunityStats, } from "../controllers/communityController.js";
 import {
   createCommunity,
   getCommunities,
@@ -11,71 +9,20 @@ import {
   getCommunity,
   updateCommunity,
   deleteCommunity,
+  getCommunityStats,
 } from "../controllers/communityController.js";
 
-const communityRouter = express.Router();
+const router = express.Router();
 
-// validate community before creating
-communityRouter.post(
-"/",
-protectRoute,
-validateCommunity,
-createCommunity
-);
+router.post("/", protectRoute, validateCommunity, createCommunity);
+router.get("/", protectRoute, getCommunities);
+router.get("/discover", protectRoute, discoverCommunities);
 
+// Keep /:id/... routes above /:slug so Express doesn't treat them as slugs
+router.get("/:id/stats", protectRoute, communityPermission(["member:view"]), getCommunityStats);
+router.patch("/:id", protectRoute, communityPermission(["community:update"]), validateCommunity, updateCommunity);
+router.delete("/:id", protectRoute, communityPermission(["community:delete"]), deleteCommunity);
 
-/**
- * Get All Communities
- */
-communityRouter.get(
-  "/",
-  protectRoute,
-  getCommunities
-);
+router.get("/:slug", protectRoute, getCommunity);
 
-// discover communities
-communityRouter.get(
-    "/discover",
-    protectRoute,
-    discoverCommunities
-);
-
-/**
- * Get Single Community
- */
-communityRouter.get(
-  "/:slug",
-  protectRoute,
-  getCommunity
-);
-
-/**
- * Update Community
- */
-communityRouter.patch(
-  "/:id",
-  protectRoute,
-  communityPermission(["community:update"]),
-  updateCommunity
-);
-
-/**
- * Delete Community
- */
-communityRouter.delete(
-  "/:id",
-  protectRoute,
-  communityPermission(["community:delete"]),
-  deleteCommunity
-);
-
-communityRouter.get(
-  "/:id/stats",
-  protectRoute,
-  communityPermission([
-    "member:kick",
-  ]),
-  getCommunityStats
-);
-
-export default communityRouter;
+export default router;

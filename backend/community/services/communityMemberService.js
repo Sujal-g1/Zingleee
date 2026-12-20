@@ -1,375 +1,244 @@
+// backend/community/services/communityMemberService.js
 import mongoose from "mongoose";
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
+import { ROLE_RANK } from "../config/permissions.js";
 
-export const leaveCommunity = async ( communityId, userId ) => {
+const formatMember = (memberDoc, isAnonymous) => {
+  const m = memberDoc.toObject ? memberDoc.toObject() : memberDoc;
+  const base = {
+    _id: m._id,
+    communityId: m.communityId,
+    role: m.role,
+    status: m.status,
+    mutedUntil: m.mutedUntil,
+    alias: m.alias,
+    notificationsEnabled: m.notificationsEnabled,
+    joinedAt: m.joinedAt,
+    lastSeen: m.lastSeen,
+  };
 
+  if (isAnonymous) {
+    return {
+      ...base,
+      user: {
+        alias: m.alias,
+        isAnonymous: true,
+      },
+    };
+  }
+
+  return {
+    ...base,
+    user: m.userId,
+  };
+};
+
+export const getMyCommunities = async (userId) => {
+  const memberships = await CommunityMember.find({
+    userId,
+    status: { $in: ["active", "muted"] },
+  })
+    .populate("communityId")
+    .sort({ joinedAt: -1 });
+
+  return memberships
+    .filter((m) => m.communityId)
+    .map((m) => ({
+      ...m.communityId.toObject(),
+      myRole: m.role,
+      myAlias: m.alias,
+      myStatus: m.status,
+    }));
+};
+
+export const leaveCommunity = async (communityId, userId) => {
   const session = await mongoose.startSession();
-
   session.startTransaction();
 
   try {
-
-    const member = await CommunityMember.findOne({
-      communityId,
-      userId,
-    }).session(session);
-
+    const member = await CommunityMember.findOne({ communityId, userId }).session(session);
     if (!member) {
       throw new Error("You are not a member.");
     }
-
     if (member.role === "owner") {
-      throw new Error(
-        "Transfer ownership before leaving the community."
+      throw new Error("Transfer ownership before leaving the community.");
+    }
+
+    const wasCounted = member.status !== "banned";
+    await CommunityMember.deleteOne({ _id: member._id }, { session });
+
+    if (wasCounted) {
+      await Community.findByIdAndUpdate(
+        communityId,
+        { $inc: { memberCount: -1 } },
+        { session }
       );
     }
 
-    await CommunityMember.deleteOne(
-      {
-        _id: member._id,
-      },
-      { session }
-    );
-
-    await Community.findByIdAndUpdate(
-      communityId,
-      {
-        $inc: {
-          memberCount: -1,
-        },
-      },
-      { session }
-    );
-
     await session.commitTransaction();
-
     return true;
-
   } catch (error) {
-
     await session.abortTransaction();
-
     throw error;
-
   } finally {
-
     session.endSession();
+  }
+};
 
+export const getCommunityMembers = async (communityId) => {
+  const community = await Community.findById(communityId).select("isAnonymous");
+  const members = await CommunityMember.find({
+    communityId,
+    status: { $ne: "banned" },
+  }).populate("userId", "fullName username profilePic");
+
+  members.sort((a, b) => (ROLE_RANK[b.role] || 0) - (ROLE_RANK[a.role] || 0));
+
+  return members.map((m) => formatMember(m, Boolean(community?.isAnonymous)));
+};
+
+export const updateMemberRole = async (memberId, currentUserRole, newRole) => {
+  if (!["admin", "moderator", "member"].includes(newRole)) {
+    throw new Error("Invalid target role.");
   }
 
-};
-
-export const getCommunityMembers = async ( communityId ) => {
-
-  const members =
-    await CommunityMember.find({
-      communityId,
-    }).populate(
-      "userId",
-      "fullName username profilePic"
-    );
-
-  const roleOrder = {
-    owner: 1,
-    admin: 2,
-    moderator: 3,
-    member: 4,
-  };
-
-  members.sort((a, b) => {
-
-    return (
-      roleOrder[a.role] -
-      roleOrder[b.role]
-    );
-
-  });
-
-  return members;
-
-};
-
-export const updateMemberRole = async (
-  memberId,
-  currentUserRole,
-  newRole
-) => {
-
-  const member =
-    await CommunityMember.findById(memberId);
-
+  const member = await CommunityMember.findById(memberId);
   if (!member) {
     throw new Error("Member not found.");
   }
-
   if (member.role === "owner") {
-    throw new Error(
-      "Owner role cannot be changed."
-    );
+    throw new Error("Owner role cannot be changed.");
   }
 
-  // Owner permissions
-  if (currentUserRole === "owner") {
+  const actorRank = ROLE_RANK[currentUserRole] || 0;
+  const targetRank = ROLE_RANK[member.role] || 0;
+  const newRank = ROLE_RANK[newRole] || 0;
 
-    member.role = newRole;
-
-    await member.save();
-
-    return member;
-
+  if (actorRank <= targetRank || actorRank <= newRank) {
+    throw new Error("Insufficient permissions for this role change.");
   }
 
-  // Admin permissions
-  if (currentUserRole === "admin") {
-
-    if (
-      member.role === "admin"
-    ) {
-      throw new Error(
-        "Admins cannot modify another admin."
-      );
-    }
-
-    if (
-      newRole === "admin"
-    ) {
-      throw new Error(
-        "Only owner can promote admins."
-      );
-    }
-
-    member.role = newRole;
-
-    await member.save();
-
-    return member;
-
-  }
-
-  throw new Error(
-    "Insufficient permissions."
-  );
-
+  member.role = newRole;
+  await member.save();
+  return member;
 };
 
-export const removeMember = async (
-  memberId,
-  currentUserRole,
-  currentUserId
-) => {
-
+export const removeMember = async (memberId, currentUserRole, currentUserId) => {
   const session = await mongoose.startSession();
-
   session.startTransaction();
 
   try {
-
-    const member =
-      await CommunityMember.findById(memberId)
-      .session(session);
-
+    const member = await CommunityMember.findById(memberId).session(session);
     if (!member) {
       throw new Error("Member not found.");
     }
-
-    // Cannot remove yourself
     if (member.userId.toString() === currentUserId.toString()) {
-      throw new Error(
-        "Use Leave Community to remove yourself."
-      );
+      throw new Error("Use Leave Community to remove yourself.");
     }
-
-    // Cannot remove owner
     if (member.role === "owner") {
-      throw new Error(
-        "Owner cannot be removed."
-      );
+      throw new Error("Owner cannot be removed.");
     }
 
-    const hierarchy = {
-      owner: 4,
-      admin: 3,
-      moderator: 2,
-      member: 1,
-    };
-
-    if (
-      hierarchy[currentUserRole] <=
-      hierarchy[member.role]
-    ) {
-      throw new Error(
-        "You cannot remove this member."
-      );
+    if ((ROLE_RANK[currentUserRole] || 0) <= (ROLE_RANK[member.role] || 0)) {
+      throw new Error("You cannot remove this member.");
     }
 
-    await CommunityMember.deleteOne(
-      {
-        _id: memberId,
-      },
-      { session }
-    );
+    const wasCounted = member.status !== "banned";
+    await CommunityMember.deleteOne({ _id: memberId }, { session });
 
-    await Community.findByIdAndUpdate(
-      member.communityId,
-      {
-        $inc: {
-          memberCount: -1,
-        },
-      },
-      { session }
-    );
+    if (wasCounted) {
+      await Community.findByIdAndUpdate(
+        member.communityId,
+        { $inc: { memberCount: -1 } },
+        { session }
+      );
+    }
 
     await session.commitTransaction();
-
     return true;
-
   } catch (error) {
-
     await session.abortTransaction();
-
     throw error;
-
   } finally {
-
     session.endSession();
-
   }
-
 };
 
-
-// Only the Owner can transfer ownership.
-// New owner must already be a community member.
-// New owner cannot already be the owner.
-// Old owner automatically becomes Admin.
-// Everything happens inside one MongoDB transaction.
-export const transferOwnership = async (
-  communityId,
-  memberId,
-  currentUserId
-) => {
-
+export const transferOwnership = async (communityId, memberId, currentUserId) => {
   const session = await mongoose.startSession();
-
   session.startTransaction();
 
   try {
-
-    // Current Owner
-    const currentOwner =
-      await CommunityMember.findOne({
-        communityId,
-        userId: currentUserId,
-        role: "owner",
-      }).session(session);
+    const currentOwner = await CommunityMember.findOne({
+      communityId,
+      userId: currentUserId,
+      role: "owner",
+    }).session(session);
 
     if (!currentOwner) {
       throw new Error("Only the owner can transfer ownership.");
     }
 
-    // New Owner
-    const newOwner =
-      await CommunityMember.findById(memberId)
-      .session(session);
-
-    if (!newOwner) {
-      throw new Error("Member not found.");
-    }
-
-    if (
-      newOwner.communityId.toString() !==
-      communityId.toString()
-    ) {
+    const newOwner = await CommunityMember.findById(memberId).session(session);
+    if (!newOwner || newOwner.communityId.toString() !== communityId.toString()) {
       throw new Error("Invalid member.");
     }
-
+    if (newOwner.status === "banned") {
+      throw new Error("Cannot transfer ownership to a banned member.");
+    }
     if (newOwner.role === "owner") {
       throw new Error("This member is already the owner.");
     }
 
-    // Transfer roles
     currentOwner.role = "admin";
-
     newOwner.role = "owner";
+    newOwner.status = "active";
+    newOwner.mutedUntil = null;
 
-    await currentOwner.save({ session });
-
-    await newOwner.save({ session });
-
-    // Update Community ownerId
-    await Community.findByIdAndUpdate(
-
-      communityId,
-
-      {
-        ownerId: newOwner.userId,
-      },
-
-      { session }
-
-    );
+    await Promise.all([
+      currentOwner.save({ session }),
+      newOwner.save({ session }),
+      Community.findByIdAndUpdate(communityId, { ownerId: newOwner.userId }, { session }),
+    ]);
 
     await session.commitTransaction();
-
-    return {
-
-      previousOwner: currentOwner,
-
-      newOwner,
-
-    };
-
+    return { previousOwner: currentOwner, newOwner };
   } catch (error) {
-
     await session.abortTransaction();
-
     throw error;
-
   } finally {
-
     session.endSession();
-
   }
-
 };
 
-// Search Members
-export const searchCommunityMembers = async (
-  communityId,
-  search
-) => {
+export const searchCommunityMembers = async (communityId, search) => {
+  if (!search?.trim()) return [];
 
-  if (!search || !search.trim()) {
-    return [];
-  }
+  const community = await Community.findById(communityId).select("isAnonymous");
+  const term = search.trim();
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escaped, "i");
 
-  const users = await CommunityMember.find({
+  const members = await CommunityMember.find({
     communityId,
-  })
-    .populate({
-      path: "userId",
-      select: "fullName username profilePic",
-      match: {
-        $or: [
-          {
-            fullName: {
-              $regex: search.trim(),
-              $options: "i",
-            },
-          },
-          {
-            username: {
-              $regex: search.trim(),
-              $options: "i",
-            },
-          },
-        ],
-      },
-    });
+    status: { $ne: "banned" },
+  }).populate("userId", "fullName username profilePic");
 
-  // populate().match() can leave userId as null
-  return users.filter(
-    (member) => member.userId !== null
+  const filtered = members.filter((m) => {
+    if (regex.test(m.alias || "")) return true;
+    if (!community?.isAnonymous && m.userId) {
+      return regex.test(m.userId.fullName || "") || regex.test(m.userId.username || "");
+    }
+    return false;
+  });
+
+  return filtered.map((m) => formatMember(m, Boolean(community?.isAnonymous)));
+};
+
+export const getMyMembership = async (communityId, userId) => {
+  return CommunityMember.findOne({ communityId, userId }).populate(
+    "communityId",
+    "name slug icon banner description visibility isAnonymous messageTTL category memberCount"
   );
 };

@@ -1,91 +1,79 @@
+// backend/community/services/communityService.js
 import mongoose from "mongoose";
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import CommunityJoinRequest from "../models/CommunityJoinRequest.js";
+import CommunityMessage from "../models/CommunityMessage.js";
 import { generateSlug } from "../utils/generateSlug.js";
+import { generateUniqueAlias } from "../utils/generateAlias.js";
 
-
-
-/**
- * Create Community
- */
 export const createCommunity = async ({
   name,
-  description,
+  description = "",
   ownerId,
-  visibility,
-  category,
-  tags,
-  language,
-  country,
+  visibility = "approval",
+  isAnonymous = true,
+  category = "Other",
+  tags = [],
+  language = "English",
+  country = "Global",
+  messageTTL = "1h",
 }) => {
-
   const session = await mongoose.startSession();
-
   session.startTransaction();
 
   try {
-
     const slug = await generateSlug(name);
 
-    // Create Community
     const [community] = await Community.create(
-      [{
-        name,
-        description,
-        ownerId,
-        slug,
-        visibility,
-        category,
-        tags,
-        language,
-        country,
-      }],
+      [
+        {
+          name: name.trim(),
+          description: description.trim(),
+          slug,
+          ownerId,
+          visibility,
+          isAnonymous,
+          category,
+          tags,
+          language,
+          country,
+          messageTTL,
+          memberCount: 1,
+        },
+      ],
       { session }
     );
 
-    // Creator becomes Owner
+    const alias = await generateUniqueAlias(community._id, session);
+
     await CommunityMember.create(
-      [{
-        communityId: community._id,
-        userId: ownerId,
-        role: "owner",
-      }],
+      [
+        {
+          communityId: community._id,
+          userId: ownerId,
+          role: "owner",
+          alias,
+          status: "active",
+        },
+      ],
       { session }
     );
 
     await session.commitTransaction();
-
     return community;
-
   } catch (error) {
-
     await session.abortTransaction();
-
     throw error;
-
   } finally {
-
     session.endSession();
-
   }
-
 };
 
-
-//  Get all communities
 export const getCommunities = async () => {
-
-  return await Community.find({
-    status: "active",
-  })
-    .sort({
-      memberCount: -1,
-    });
-
+  return Community.find({ status: "active" }).sort({ memberCount: -1 });
 };
 
-//  Discover Communities
 export const discoverCommunities = async ({
   page = 1,
   limit = 20,
@@ -93,84 +81,52 @@ export const discoverCommunities = async ({
   category = "",
   sort = "active",
 }) => {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 20));
 
   const query = {
     status: "active",
+    visibility: { $in: ["public", "approval"] },
   };
 
-  // Search by community name
-  if (search) {
-    query.name = {
-      $regex: search,
-      $options: "i",
-    };
+  if (search?.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    query.name = { $regex: escaped, $options: "i" };
   }
 
-  // Category Filter
-  if (
-    category &&
-    category !== "All"
-  ) {
+  if (category && category !== "All") {
     query.category = category;
   }
 
-  let sortQuery = {};
+  const sortMap = {
+    members: { memberCount: -1 },
+    new: { createdAt: -1 },
+    active: { activityScore: -1, createdAt: -1 },
+  };
 
-  switch (sort) {
+  const sortQuery = sortMap[sort] || sortMap.active;
 
-    case "members":
-      sortQuery = {
-        memberCount: -1,
-      };
-      break;
-
-    case "new":
-      sortQuery = {
-        createdAt: -1,
-      };
-      break;
-
-    case "active":
-    default:
-      sortQuery = {
-        activityScore: -1,
-      };
-      break;
-  }
-
-  const communities =
-    await Community.find(query)
+  const [communities, total] = await Promise.all([
+    Community.find(query)
       .sort(sortQuery)
-      .skip((page - 1) * limit)
-      .limit(Number(limit));
-
-  const total =
-    await Community.countDocuments(query);
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit),
+    Community.countDocuments(query),
+  ]);
 
   return {
     communities,
     total,
-    page,
-    pages: Math.ceil(total / limit),
+    page: safePage,
+    pages: Math.max(1, Math.ceil(total / safeLimit)),
   };
-
 };
 
-//  Get one community
 export const getCommunity = async (slug) => {
-
-  return await Community.findOne({
-    slug,
-  });
-
+  return Community.findOne({ slug, status: { $ne: "suspended" } });
 };
 
-//  Update Community
-export const updateCommunity = async (
-  communityId,
-  updates
-) => {
-
+export const updateCommunity = async (communityId, updates = {}) => {
   const allowedFields = [
     "name",
     "description",
@@ -181,95 +137,77 @@ export const updateCommunity = async (
     "language",
     "country",
     "visibility",
+    "isAnonymous",
     "messageTTL",
     "maxOnlineUsers",
   ];
 
   const filteredUpdates = {};
-
-  allowedFields.forEach((field) => {
+  for (const field of allowedFields) {
     if (updates[field] !== undefined) {
-      filteredUpdates[field] = updates[field];
+      filteredUpdates[field] =
+        typeof updates[field] === "string" ? updates[field].trim() : updates[field];
     }
+  }
+
+  return Community.findByIdAndUpdate(communityId, filteredUpdates, {
+    new: true,
+    runValidators: true,
   });
+};
 
-  return await Community.findByIdAndUpdate(
-    communityId,
-    filteredUpdates,
-    {
-      new: true,
-      runValidators: true,
+export const deleteCommunity = async (communityId) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const deleted = await Community.findByIdAndDelete(communityId, { session });
+    if (!deleted) {
+      throw new Error("Community not found.");
     }
-  );
 
+    await Promise.all([
+      CommunityMember.deleteMany({ communityId }, { session }),
+      CommunityJoinRequest.deleteMany({ communityId }, { session }),
+      CommunityMessage.deleteMany({ communityId }, { session }),
+    ]);
+
+    await session.commitTransaction();
+    return true;
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    session.endSession();
+  }
 };
 
-
-// Delete Community
-export const deleteCommunity = async (
-  communityId
-) => {
-
-  return await Community.findByIdAndDelete(
-    communityId
-  );
-
-};
-
-// community stats
 export const getCommunityStats = async (communityId) => {
-
-  const community = await Community.findById(
-    communityId
-  ).select(
-    "name memberCount onlineCount activityScore"
+  const community = await Community.findById(communityId).select(
+    "name memberCount onlineCount activityScore isAnonymous messageTTL visibility"
   );
 
   if (!community) {
     throw new Error("Community not found.");
   }
 
-  const [
-    pendingRequests,
-    adminCount,
-    moderatorCount,
-  ] = await Promise.all([
-
-    CommunityJoinRequest.countDocuments({
-      communityId,
-      status: "pending",
-    }),
-
-    CommunityMember.countDocuments({
-      communityId,
-      role: "admin",
-    }),
-
-    CommunityMember.countDocuments({
-      communityId,
-      role: "moderator",
-    }),
-
+  const [pendingRequests, adminCount, moderatorCount] = await Promise.all([
+    CommunityJoinRequest.countDocuments({ communityId, status: "pending" }),
+    CommunityMember.countDocuments({ communityId, role: "admin", status: { $ne: "banned" } }),
+    CommunityMember.countDocuments({ communityId, role: "moderator", status: { $ne: "banned" } }),
   ]);
 
   return {
-
     communityId: community._id,
-
     name: community.name,
-
+    visibility: community.visibility,
+    isAnonymous: community.isAnonymous,
+    messageTTL: community.messageTTL,
     memberCount: community.memberCount,
-
     onlineCount: community.onlineCount,
-
     pendingRequests,
-
     adminCount,
-
     moderatorCount,
-
     activityScore: community.activityScore,
-
   };
-
 };

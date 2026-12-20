@@ -1,102 +1,49 @@
+// backend/community/models/CommunityMember.js
 import mongoose from "mongoose";
 
 const communityMemberSchema = new mongoose.Schema(
   {
-    // Community
     communityId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Community",
       required: true,
-      index: true,
     },
-
-    // User
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
       index: true,
     },
-
-    // Community Role
     role: {
       type: String,
-      enum: [
-        "owner",
-        "admin",
-        "moderator",
-        "verified",
-        "member",
-      ],
+      enum: ["owner", "admin", "moderator", "member"],
       default: "member",
     },
-
-    // Anonymous Identity
-    identityId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "CommunityIdentity",
-      default: null,
+    // Community-scoped anonymous identity shown to other members
+    alias: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 40,
     },
-
-    // Notifications
-    notificationsEnabled: {
-      type: Boolean,
-      default: true,
-    },
-
-    // Member Status
+    notificationsEnabled: { type: Boolean, default: true },
     status: {
       type: String,
-      enum: [
-        "active",
-        "muted",
-        "left",
-        "removed",
-        "banned",
-      ],
+      enum: ["active", "muted", "banned"],
       default: "active",
     },
-
-    // Last Seen
-    lastSeen: {
-      type: Date,
-      default: Date.now,
-    },
-
-    // Joined At
-    joinedAt: {
-      type: Date,
-      default: Date.now,
-    },
+    mutedUntil: { type: Date, default: null },
+    lastSeen: { type: Date, default: Date.now },
+    joinedAt: { type: Date, default: Date.now },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Prevent duplicate membership
-communityMemberSchema.index(
-  {
-    communityId: 1,
-    userId: 1,
-  },
-  {
-    unique: true,
-  }
-);
+// One membership record per user per community (keeps bans enforceable)
+communityMemberSchema.index({ communityId: 1, userId: 1 }, { unique: true });
+// Prevent two members in the same room from sharing the same alias
+communityMemberSchema.index({ communityId: 1, alias: 1 }, { unique: true });
+communityMemberSchema.index({ communityId: 1, role: 1 });
 
-communityMemberSchema.index({
-  communityId: 1,
-  role: 1,
-});
-
-communityMemberSchema.index({
-  userId: 1,
-});
-
-const CommunityMember = mongoose.model(
-  "CommunityMember",
-  communityMemberSchema
-);
-
-export default CommunityMember;
+export default mongoose.models.CommunityMember ||
+  mongoose.model("CommunityMember", communityMemberSchema);
