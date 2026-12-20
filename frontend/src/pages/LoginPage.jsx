@@ -243,121 +243,120 @@ const LoginPage = () => {
     }
   };
 
-// const handleGoogleLogin = async () => {
-//    if (isGoogleLoading) return;
-
-//   setIsGoogleLoading(true);
-//   try {
-//     const result = await signInWithPopup( auth,provider );0
-
-//     const token = await result.user.getIdToken();
-
-//     const res = await axios.post(
-//       `${import.meta.env.VITE_BACKEND_URL}/api/auth/firebase-login`,
-//       { token, provider: "google",}
-//     );
-
-//     if (res.data.success) {
-//       await login("google", res.data);
-//     } else {
-//       toast.error(
-//         res.data.message || "Google login failed."
-//       );
-//     }
-
-//   } catch (error) {
-
-//     // console.error(
-//     //   "Google login error:",
-//     //   error
-//     // );
-
-//     if (
-//       error.code ===
-//       "auth/popup-closed-by-user"
-//     ) {
-//       return;
-//     }
-
-//     if (
-//       error.code ===
-//       "auth/popup-blocked"
-//     ) {
-//       toast.error(
-//         "Google login popup was blocked. Please allow popups for Zingleee."
-//       );
-//       return;
-//     }
-
-//     if (
-//       error.code ===
-//       "auth/network-request-failed"
-//     ) {
-//       toast.error(
-//         "Network error. Please check your internet connection."
-//       );
-//       return;
-//     }
-
-//     toast.error(
-//       "Google login failed. Please try again."
-//     );
-//   }finally {
-//     setIsGoogleLoading(false);
-//   }
-// };
-
-
 const handleGoogleLogin = async () => {
-  if (isGoogleLoading) return;
+   if (isGoogleLoading) return;
 
   setIsGoogleLoading(true);
-
   try {
-    console.log("1. Starting Google login...");
+    const result = await signInWithPopup( auth,provider );0
 
-    const result = await signInWithPopup(auth, provider);
-
-    console.log("2. Google login successful");
-    console.log("Firebase User:", result.user);
-    console.log("Firebase UID:", result.user.uid);
-
-    const firebaseToken = await result.user.getIdToken();
-
-    console.log("3. Firebase token generated");
-    console.log("Token exists:", !!firebaseToken);
-    console.log("Token length:", firebaseToken.length);
-    console.log("FIREBASE TOKEN:", firebaseToken);
+    const token = await result.user.getIdToken();
 
     const res = await axios.post(
       `${import.meta.env.VITE_BACKEND_URL}/api/auth/firebase-login`,
-      {
-        token: firebaseToken,
-        provider: "google",
-      }
+      { token, provider: "google",}
     );
 
-    console.log("4. Backend response:", res.data);
-
     if (res.data.success) {
-      console.log("5. Zingleee JWT:", res.data.token);
       await login("google", res.data);
     } else {
-      toast.error(res.data.message || "Google login failed.");
+      toast.error(
+        res.data.message || "Google login failed."
+      );
     }
 
   } catch (error) {
-    console.error("GOOGLE LOGIN ERROR:", error);
-    console.error("ERROR CODE:", error.code);
-    console.error("ERROR RESPONSE:", error.response?.data);
 
-    toast.error(error.response?.data?.message || error.message || "Google login failed.");
+    // console.error(
+    //   "Google login error:",
+    //   error
+    // );
 
-  } finally {
+    if (
+      error.code ===
+      "auth/popup-closed-by-user"
+    ) {
+      return;
+    }
+
+    if (
+      error.code ===
+      "auth/popup-blocked"
+    ) {
+      toast.error(
+        "Google login popup was blocked. Please allow popups for Zingleee."
+      );
+      return;
+    }
+
+    if (
+      error.code ===
+      "auth/network-request-failed"
+    ) {
+      toast.error(
+        "Network error. Please check your internet connection."
+      );
+      return;
+    }
+
+    toast.error(
+      "Google login failed. Please try again."
+    );
+  }finally {
     setIsGoogleLoading(false);
   }
 };
 
+
+// const handleGoogleLogin = async () => {
+//   if (isGoogleLoading) return;
+
+//   setIsGoogleLoading(true);
+
+//   try {
+//     console.log("1. Starting Google login...");
+
+//     const result = await signInWithPopup(auth, provider);
+
+//     console.log("2. Google login successful");
+//     console.log("Firebase User:", result.user);
+//     console.log("Firebase UID:", result.user.uid);
+
+//     const firebaseToken = await result.user.getIdToken();
+
+//     console.log("3. Firebase token generated");
+//     console.log("Token exists:", !!firebaseToken);
+//     console.log("Token length:", firebaseToken.length);
+//     console.log("FIREBASE TOKEN:", firebaseToken);
+
+//     const res = await axios.post(
+//       `${import.meta.env.VITE_BACKEND_URL}/api/auth/firebase-login`,
+//       {
+//         token: firebaseToken,
+//         provider: "google",
+//       }
+//     );
+
+//     console.log("4. Backend response:", res.data);
+
+//     if (res.data.success) {
+//       console.log("5. Zingleee JWT:", res.data.token);
+//       await login("google", res.data);
+//     } else {
+//       toast.error(res.data.message || "Google login failed.");
+//     }
+
+//   } catch (error) {
+//     console.error("GOOGLE LOGIN ERROR:", error);
+//     console.error("ERROR CODE:", error.code);
+//     console.error("ERROR RESPONSE:", error.response?.data);
+
+//     toast.error(error.response?.data?.message || error.message || "Google login failed.");
+
+//   } finally {
+//     setIsGoogleLoading(false);
+//   }
+// };
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
