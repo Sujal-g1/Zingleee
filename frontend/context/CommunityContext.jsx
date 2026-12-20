@@ -19,6 +19,8 @@ export const CommunityProvider = ({ children }) => {
   const [members, setMembers] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [mainView, setMainView] = useState("chat"); // "chat" | "create" | "preview"
+  const [previewCommunity, setPreviewCommunity] = useState(null);
 
   const activeRoomRef = useRef(null);
 
@@ -95,6 +97,7 @@ export const CommunityProvider = ({ children }) => {
       setCommunityMessages([]);
       setPendingRequests([]);
       setMembers([]);
+      setPreviewCommunity(null);
 
       if (!community?._id) return;
 
@@ -121,9 +124,11 @@ export const CommunityProvider = ({ children }) => {
       toast.success("Community created");
       await getMyCommunities();
       await selectCommunity(data.community);
+      setPreviewCommunity(null);
+      setMainView("chat");
       return data.community;
     }
-    throw new Error(data.message);
+    throw new Error(data.message || "Failed to create community");
   };
 
   const requestToJoin = async (communityId, message = "") => {
@@ -216,6 +221,48 @@ export const CommunityProvider = ({ children }) => {
     }
   };
 
+  const openCreateView = useCallback(() => {
+    setSelectedUser(null);
+    setSelectedCommunity(null);
+    setPreviewCommunity(null);
+    setMainView("create");
+  }, [setSelectedUser]);
+  
+  const openCommunityPreview = useCallback(
+    async (community) => {
+      setSelectedUser(null);
+      setSelectedCommunity(null);
+      setPreviewCommunity(community);
+      setMainView("preview");
+  
+      if (community?._id) {
+        await fetchMembershipAndMeta(community._id);
+      }
+    },
+    [fetchMembershipAndMeta, setSelectedUser]
+  );
+  
+  const closeMainView = useCallback(() => {
+    setMainView("chat");
+    setPreviewCommunity(null);
+  }, []);
+
+  const deleteCommunity = async (communityId) => {
+    const { data } = await axios.delete(`/api/community/${communityId}`);
+    if (data.success) {
+      toast.success("Community deleted");
+      setMyCommunities((prev) => prev.filter((c) => c._id !== communityId));
+      setDiscoverList((prev) => prev.filter((c) => c._id !== communityId));
+      if (selectedCommunity?._id === communityId) {
+        clearSelectedCommunity();
+      }
+      if (previewCommunity?._id === communityId) {
+        closeMainView();
+      }
+    }
+  };
+
+
   // Join/leave socket room when active community changes
   useEffect(() => {
     if (!socket) return;
@@ -281,6 +328,8 @@ export const CommunityProvider = ({ children }) => {
         members,
         loadingList,
         loadingMessages,
+        mainView,
+        previewCommunity,
         getMyCommunities,
         discoverCommunities,
         selectCommunity,
@@ -296,6 +345,10 @@ export const CommunityProvider = ({ children }) => {
         getCommunityMessages,
         updateCommunitySettings,
         leaveCommunity,
+        openCreateView,
+        openCommunityPreview,
+        closeMainView,
+        deleteCommunity
       }}
     >
       {children}

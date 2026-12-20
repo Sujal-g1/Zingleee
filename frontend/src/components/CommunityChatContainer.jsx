@@ -1,6 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Clock, Shield, Trash2, Users, Settings, Send, Lock } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock,
+  Shield,
+  Trash2,
+  Users,
+  Settings,
+  Send,
+  Lock,
+  LogOut,
+  Info,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { useCommunity } from "../../context/CommunityContext";
 import { formatMsgTime } from "../lib/utils";
@@ -21,18 +32,22 @@ const CommunityChatContainer = () => {
     members,
     fetchMembers,
     updateCommunitySettings,
+    deleteCommunity,
     leaveCommunity,
   } = useCommunity();
 
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState(null);
-  const [drawerTab, setDrawerTab] = useState(null); // null | "requests" | "members" | "settings"
+  const [drawerTab, setDrawerTab] = useState(null); // null | "info" | "requests" | "members" | "settings"
   const [settingsForm, setSettingsForm] = useState({
     description: "",
     visibility: "approval",
     messageTTL: "1h",
     isAnonymous: true,
   });
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState("");
+ const [deleting, setDeleting] = useState(false);
+
 
   const bottomRef = useRef(null);
 
@@ -44,6 +59,8 @@ const CommunityChatContainer = () => {
       messageTTL: selectedCommunity.messageTTL || "1h",
       isAnonymous: Boolean(selectedCommunity.isAnonymous),
     });
+    setDeleteConfirmInput("");
+    setDrawerTab(null);
   }, [selectedCommunity]);
 
   useEffect(() => {
@@ -51,6 +68,11 @@ const CommunityChatContainer = () => {
   }, [communityMessages]);
 
   if (!selectedCommunity) return null;
+
+  const requiredName = (selectedCommunity.name || "").trim();
+  const isDeleteConfirmed =
+    requiredName.length > 0 && deleteConfirmInput.trim() === requiredName;
+
 
   const role = myMembership?.role || "member";
   const canModerate = ["owner", "admin", "moderator"].includes(role);
@@ -93,9 +115,23 @@ const CommunityChatContainer = () => {
     }
   };
 
+  const handleDeleteCommunity = async () => {
+    if (!isDeleteConfirmed || deleting) return;
+    try {
+      setDeleting(true);
+      await deleteCommunity(selectedCommunity._id);
+      setDrawerTab(null);
+      setDeleteConfirmInput("");
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || "Failed to delete community");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", position: "relative", minWidth: 0 }}>
-      {/* Navbar */}
+      {/* Clean Navbar: title + drawer toggles only */}
       <div
         style={{
           padding: "14px 18px",
@@ -112,26 +148,27 @@ const CommunityChatContainer = () => {
             <ArrowLeft size={16} />
           </button>
           <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <strong style={{ fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {selectedCommunity.name}
-              </strong>
-              {selectedCommunity.isAnonymous && (
-                <span style={pill}>
-                  <Shield size={11} /> Anon
-                </span>
-              )}
-              <span style={pill}>
-                <Clock size={11} /> {selectedCommunity.messageTTL === "off" ? "TTL Off" : `${selectedCommunity.messageTTL} TTL`}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: 11, opacity: 0.65 }}>
-              You as <strong>{myMembership?.alias || "Member"}</strong> • {role}
-            </p>
+            <strong
+              style={{
+                display: "block",
+                fontSize: 15,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {selectedCommunity.name}
+            </strong>
+            <span style={{ fontSize: 11, opacity: 0.65 }}>
+              {selectedCommunity.memberCount ?? 0} members
+            </span>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          <button onClick={() => openDrawer("info")} style={iconBtn} title="Room Info">
+            <Info size={15} />
+          </button>
           {canManageRequests && (
             <button onClick={() => openDrawer("requests")} style={pillBtn}>
               Requests
@@ -242,7 +279,7 @@ const CommunityChatContainer = () => {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`Post anonymously as ${myMembership?.alias || "member"}...`}
+            placeholder={`Post as ${myMembership?.alias || "member"}...`}
             style={{
               flex: 1,
               padding: "10px 14px",
@@ -272,7 +309,7 @@ const CommunityChatContainer = () => {
         </form>
       )}
 
-      {/* Slide-over drawer */}
+      {/* Right Sidebar Drawer */}
       <AnimatePresence>
         {drawerTab && (
           <motion.div
@@ -291,12 +328,70 @@ const CommunityChatContainer = () => {
               padding: 16,
               zIndex: 30,
               overflowY: "auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <strong style={{ textTransform: "capitalize" }}>{drawerTab}</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ textTransform: "capitalize" }}>
+                {drawerTab === "info" ? "Community Info" : drawerTab}
+              </strong>
               <button onClick={() => setDrawerTab(null)} style={iconBtn}>✕</button>
             </div>
+
+            {drawerTab === "info" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={infoCard}>
+                  <div style={{ fontSize: 12, opacity: 0.7 }}>Your Identity</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>
+                    {myMembership?.alias || "Member"} • <span style={{ textTransform: "capitalize" }}>{role}</span>
+                  </div>
+                </div>
+
+                <div style={infoCard}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600 }}>
+                    <Shield size={14} /> Anonymous Mode
+                  </div>
+                  <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                    {selectedCommunity.isAnonymous ? "Enabled (real profiles hidden)" : "Disabled (public profiles)"}
+                  </div>
+                </div>
+
+                <div style={infoCard}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600 }}>
+                    <Clock size={14} /> Message Auto-Delete (TTL)
+                  </div>
+                  <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                    {selectedCommunity.messageTTL === "off"
+                      ? "Off (messages stay until deleted)"
+                      : `Auto-deletes after ${selectedCommunity.messageTTL}`}
+                  </div>
+                </div>
+
+                <div style={infoCard}>
+                  <div style={{ fontSize: 12, fontWeight: 600 }}>Visibility & Category</div>
+                  <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4, textTransform: "capitalize" }}>
+                    {selectedCommunity.visibility} • {selectedCommunity.category || "Other"}
+                  </div>
+                </div>
+
+                {selectedCommunity.description && (
+                  <p style={{ margin: 0, fontSize: 12, opacity: 0.75, lineHeight: 1.5 }}>
+                    {selectedCommunity.description}
+                  </p>
+                )}
+
+                {!isOwner && (
+                  <button
+                    onClick={() => leaveCommunity(selectedCommunity._id)}
+                    style={{ ...pillBtn, justifyContent: "center", color: "#fda4af", marginTop: 4 }}
+                  >
+                    <LogOut size={13} /> Leave Community
+                  </button>
+                )}
+              </div>
+            )}
 
             {drawerTab === "requests" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -345,55 +440,103 @@ const CommunityChatContainer = () => {
                 {!isOwner && (
                   <button
                     onClick={() => leaveCommunity(selectedCommunity._id)}
-                    style={{ ...pillBtn, marginTop: 12, color: "#fda4af" }}
+                    style={{ ...pillBtn, marginTop: 12, justifyContent: "center", color: "#fda4af" }}
                   >
-                    Leave Community
+                    <LogOut size={13} /> Leave Community
                   </button>
                 )}
               </div>
             )}
 
-            {drawerTab === "settings" && isOwner && (
-              <form onSubmit={handleSaveSettings} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <textarea
-                  rows={3}
-                  value={settingsForm.description}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
-                  style={drawerInput}
-                />
-                <select
-                  value={settingsForm.visibility}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, visibility: e.target.value })}
-                  style={drawerInput}
-                >
-                  <option value="approval">approval</option>
-                  <option value="public">public</option>
-                  <option value="private">private</option>
-                </select>
-                <select
-                  value={settingsForm.messageTTL}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, messageTTL: e.target.value })}
-                  style={drawerInput}
-                >
-                  {["off", "30m", "1h", "6h", "24h", "7d"].map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-                <label style={{ display: "flex", gap: 6, fontSize: 12 }}>
-                  <input
-                    type="checkbox"
-                    checked={settingsForm.isAnonymous}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, isAnonymous: e.target.checked })}
-                  />
-                  Anonymous mode
-                </label>
-                <button type="submit" style={{ ...pillBtn, background: "var(--accent)", justifyContent: "center" }}>
-                  Save Settings
-                </button>
-              </form>
-            )}
+{drawerTab === "settings" && isOwner && (
+  <>
+    <form onSubmit={handleSaveSettings} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <textarea
+        rows={3}
+        value={settingsForm.description}
+        onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
+        style={drawerInput}
+      />
+      <select
+        value={settingsForm.visibility}
+        onChange={(e) => setSettingsForm({ ...settingsForm, visibility: e.target.value })}
+        style={drawerInput}
+      >
+        <option value="approval">approval</option>
+        <option value="public">public</option>
+        <option value="private">private</option>
+      </select>
+      <select
+        value={settingsForm.messageTTL}
+        onChange={(e) => setSettingsForm({ ...settingsForm, messageTTL: e.target.value })}
+        style={drawerInput}
+      >
+        {["off", "30m", "1h", "6h", "24h", "7d"].map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <label style={{ display: "flex", gap: 6, fontSize: 12 }}>
+        <input
+          type="checkbox"
+          checked={settingsForm.isAnonymous}
+          onChange={(e) => setSettingsForm({ ...settingsForm, isAnonymous: e.target.checked })}
+        />
+        Anonymous mode
+      </label>
+      <button type="submit" style={{ ...pillBtn, background: "var(--accent)", justifyContent: "center" }}>
+        Save Settings
+      </button>
+    </form>
+
+    <div
+  style={{
+    marginTop: 14,
+    paddingTop: 14,
+    borderTop: "1px solid rgba(255,255,255,0.1)",
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  }}
+>
+  <span style={{ fontSize: 11, fontWeight: 600, color: "#fda4af" }}>Danger Zone</span>
+  <p style={{ margin: 0, fontSize: 11, opacity: 0.78, lineHeight: 1.4 }}>
+    This permanently deletes the room, members, join requests, and messages. Type{" "}
+    <strong style={{ color: "white" }}>{selectedCommunity.name}</strong> to confirm.
+  </p>
+  <input
+    type="text"
+    value={deleteConfirmInput}
+    onChange={(e) => setDeleteConfirmInput(e.target.value)}
+    placeholder={selectedCommunity.name}
+    aria-label="Confirm community name to delete"
+    style={{
+      ...drawerInput,
+      borderColor: isDeleteConfirmed
+        ? "rgba(244,63,94,0.65)"
+        : "rgba(255,255,255,0.12)",
+    }}
+  />
+  <button
+    type="button"
+    disabled={!isDeleteConfirmed || deleting}
+    onClick={handleDeleteCommunity}
+    style={{
+      ...pillBtn,
+      justifyContent: "center",
+      background: isDeleteConfirmed ? "rgba(244,63,94,0.28)" : "rgba(255,255,255,0.04)",
+      borderColor: isDeleteConfirmed ? "rgba(244,63,94,0.55)" : "rgba(255,255,255,0.1)",
+      color: isDeleteConfirmed ? "#fda4af" : "rgba(255,255,255,0.35)",
+      cursor: isDeleteConfirmed && !deleting ? "pointer" : "not-allowed",
+    }}
+  >
+    <Trash2 size={13} />
+    {deleting ? "Deleting..." : "Delete Community"}
+  </button>
+</div>
+  </>
+)}
           </motion.div>
         )}
       </AnimatePresence>
@@ -412,6 +555,13 @@ const iconBtn = {
   alignItems: "center",
   justifyContent: "center",
   cursor: "pointer",
+};
+
+const infoCard = {
+  padding: 12,
+  borderRadius: 12,
+  background: "rgba(255,255,255,0.04)",
+  border: "1px solid rgba(255,255,255,0.08)",
 };
 
 const pill = {

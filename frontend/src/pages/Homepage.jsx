@@ -3,13 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Sidebar from '../components/Sidebar'
 import ChatContainer from '../components/ChatContainer'
 import CommunityChatContainer from '../components/CommunityChatContainer'
+import CommunityCreatePane from '../components/CommunityCreatePane'
+import CommunityPreviewPane from '../components/CommunityPreviewPane'
 import RightSidebar from '../components/RightSidebar'
 import { ChatContext } from '../../context/ChatContext'
 import { CommunityContext } from '../../context/CommunityContext'
 
 const Homepage = () => {
   const { selectedUser } = useContext(ChatContext)
-  const { selectedCommunity } = useContext(CommunityContext)
+  const { selectedCommunity, previewCommunity, mainView } = useContext(CommunityContext)
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
   const [showRightSidebar, setShowRightSidebar] = useState(false)
@@ -21,15 +23,25 @@ const Homepage = () => {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Close overlays when switching between DM and Community conversations
   useEffect(() => {
     setShowRightSidebar(false)
     setShowSidebar(false)
-  }, [selectedUser?._id, selectedCommunity?._id])
+  }, [selectedUser?._id, selectedCommunity?._id, previewCommunity?._id, mainView])
 
-  const hasActiveConversation = Boolean(selectedUser || selectedCommunity)
+  const hasActiveConversation = Boolean(
+    selectedUser ||
+    selectedCommunity ||
+    (mainView === 'preview' && previewCommunity) ||
+    mainView === 'create'
+  )
 
   const renderMainPane = () => {
+    if (mainView === 'create') {
+      return <CommunityCreatePane />
+    }
+    if (mainView === 'preview' && previewCommunity) {
+      return <CommunityPreviewPane />
+    }
     if (selectedCommunity) {
       return <CommunityChatContainer />
     }
@@ -57,7 +69,6 @@ const Homepage = () => {
         }}
       >
         {isMobile ? (
-          /* ─── MOBILE ─── */
           <>
             {!hasActiveConversation ? (
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -69,7 +80,6 @@ const Homepage = () => {
               </div>
             )}
 
-            {/* LEFT SIDEBAR OVERLAY */}
             <AnimatePresence>
               {showSidebar && (
                 <>
@@ -106,7 +116,6 @@ const Homepage = () => {
               )}
             </AnimatePresence>
 
-            {/* RIGHT SIDEBAR OVERLAY (DM only) */}
             <AnimatePresence>
               {showRightSidebar && selectedUser && !selectedCommunity && (
                 <>
@@ -145,14 +154,11 @@ const Homepage = () => {
             </AnimatePresence>
           </>
         ) : (
-          /* ─── DESKTOP ─── */
           <>
-            {/* Sidebar — always visible */}
             <div style={{ width: 320, flexShrink: 0 }}>
               <Sidebar />
             </div>
 
-            {/* Chat area — fills remaining space */}
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
               {renderMainPane()}
             </div>

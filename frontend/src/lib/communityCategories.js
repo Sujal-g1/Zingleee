@@ -1,0 +1,15 @@
+export const COMMUNITY_CATEGORIES = [
+    "Technology",
+    "Programming",
+    "AI",
+    "Finance",
+    "Gaming",
+    "Education",
+    "Health",
+    "Movies",
+    "Music",
+    "Sports",
+    "Business",
+    "Travel",
+    "Other",
+  ];
