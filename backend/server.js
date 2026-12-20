@@ -20,7 +20,7 @@ const app = express();
 const server = http.createServer(app);
 
 const allowedExactOrigins = new Set([
-  "https://your-zingleee-app.vercel.app", // <-- replace with your actual Zingleee Vercel URL
+  "https://zingleee.vercel.app/",
   process.env.FRONTEND_URL,
 ].filter(Boolean));
 
