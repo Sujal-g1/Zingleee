@@ -1,33 +1,45 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Signpost, UserRound, BellRing, Settings, LogOut, Palette, Share2,
-  Megaphone, Download
+  Signpost, UserRound, BellRing, BellOff, Settings, LogOut,
+  Palette, Share2, Megaphone, Download
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from "react-hot-toast";
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
+import { useNotifications } from '../../../context/NotificationContext';
+import { useTheme } from '../../../context/ThemeContext';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 
 const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
   const { logout, authUser } = useContext(AuthContext);
+  const { notifMuted, toggleMute } = useNotifications();
+  const { currentTheme } = useTheme();
   const { canInstall, isInstalled, isIOS, promptInstall } = usePWAInstall();
   const navigate = useNavigate();
+  const menuRef = useRef(null);
 
-  const [notifMuted, setNotifMuted] = useState(
-    () => localStorage.getItem("zingleee_notif_muted") === "true"
-  );
+  // Close on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpen, setMenuOpen]);
 
-  // share profile ----------------------
+  // Share profile ----------------------
   const handleShareInvite = async () => {
     const userId = authUser?.zingleeId || authUser?._id;
     const liveUrl = "https://zingleee.vercel.app";
 
     const shareText = `Hey! I'm using Zingleee.
-    Join using my ID: ${userId}
-    Try it here: ${liveUrl}
-`;
+Join using my ID: ${userId}
+Try it here: ${liveUrl}`;
 
     if (navigator.share) {
       try {
@@ -47,7 +59,7 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
     setMenuOpen(false);
   };
 
-  // install PWA ----------------------
+  // Install PWA ----------------------
   const handleInstallApp = async () => {
     setMenuOpen(false);
 
@@ -67,11 +79,10 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
     }
   };
 
+  // Toggle Alerts ----------------------
   const handleToggleNotifications = () => {
-    const next = !notifMuted;
-    setNotifMuted(next);
-    localStorage.setItem("zingleee_notif_muted", String(next));
-    toast.success(next ? "Notifications muted" : "Notifications enabled");
+    toggleMute();
+    toast.success(!notifMuted ? "Notifications muted" : "Notifications enabled");
     setMenuOpen(false);
   };
 
@@ -79,9 +90,9 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
     { icon: <UserRound size={16} />, label: 'Edit Profile', action: () => { navigate('/profile'); setMenuOpen(false); } },
     { icon: <Palette size={16} />, label: 'Themes', action: () => { setShowThemes(!showThemes); setMenuOpen(false); } },
     { icon: <Megaphone size={16} />, label: 'Zingleee voice', action: () => { navigate('/voice'); setMenuOpen(false); } },
-    { icon: <BellRing size={16} />, label: 'Notifications', action: () => setMenuOpen(false) },
     { icon: <Settings size={16} />, label: 'Settings', action: () => setMenuOpen(false) },
-    { icon: notifMuted ? <BellOff size={16} /> : <BellRing size={16} />,
+    {
+      icon: notifMuted ? <BellOff size={16} /> : <BellRing size={16} />,
       label: notifMuted ? 'Unmute Alerts' : 'Mute Alerts',
       action: handleToggleNotifications,
     },
@@ -94,52 +105,96 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
   ];
 
   return (
-    <div style={{ position: 'relative', flexShrink: 0 }}>
+    <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
       <button
         className="icon-btn"
         onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="Open menu"
         style={{
           width: 34,
           height: 34,
           fontSize: 14,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center'
+          justifyContent: 'center',
+          color: menuOpen ? currentTheme.accent2 : 'rgba(255,255,255,0.85)',
         }}
       >
         ⋮
       </button>
+
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: -8 }}
+            initial={{ opacity: 0, scale: 0.94, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: -8 }}
-            transition={{ duration: 0.15 }}
+            exit={{ opacity: 0, scale: 0.94, y: -8 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
             style={{
-              position: 'absolute', top: '110%', right: 0, zIndex: 50,
-              background: 'rgba(15,12,40,0.95)', backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14,
-              padding: 8, minWidth: 170,
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              position: 'absolute',
+              top: '120%',
+              right: 0,
+              zIndex: 60,
+              minWidth: 180,
+              padding: 8,
+              borderRadius: 18,
+              background: `linear-gradient(145deg, ${currentTheme.accent}22 0%, rgba(14, 14, 24, 0.72) 55%, ${currentTheme.accent2}16 100%)`,
+              backdropFilter: 'blur(32px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(32px) saturate(180%)',
+              border: `1px solid ${currentTheme.accent}42`,
+              boxShadow: `
+                inset 0 1px 1px rgba(255, 255, 255, 0.28),
+                inset 0 0 24px ${currentTheme.accent}14,
+                0 22px 48px rgba(0, 0, 0, 0.55),
+                0 0 28px -8px ${currentTheme.glow}
+              `,
+              overflow: 'hidden',
             }}
           >
+            {/* Top specular highlight */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: '10%',
+                right: '10%',
+                height: 1,
+                background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.5), ${currentTheme.accent2}aa, transparent)`,
+                pointerEvents: 'none',
+              }}
+            />
+
             {menuItems.map((item, i) => (
               <button
                 key={i}
                 onClick={item.action}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  width: '100%', padding: '9px 12px', borderRadius: 10,
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  color: item.danger ? '#f87171' : 'rgba(255,255,255,0.8)',
-                  fontSize: 13, fontFamily: 'Outfit, sans-serif',
-                  transition: 'background 0.15s ease', textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 11,
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: item.danger ? '#f87171' : 'rgba(255,255,255,0.85)',
+                  fontSize: 13,
+                  fontFamily: 'Outfit, sans-serif',
+                  transition: 'background 0.15s ease, color 0.15s ease',
+                  textAlign: 'left',
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.07)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = item.danger
+                    ? 'rgba(248, 113, 113, 0.14)'
+                    : `${currentTheme.accent}26`;
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'none';
+                }}
               >
-                <span>{item.icon}</span> {item.label}
+                <span style={{ display: 'flex', alignItems: 'center' }}>{item.icon}</span>
+                {item.label}
               </button>
             ))}
           </motion.div>

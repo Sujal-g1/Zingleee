@@ -4,7 +4,7 @@ import assets from '../../assets/assets';
 import { AuthContext } from '../../../context/AuthContext';
 import { Pen } from 'lucide-react';
 
-const SidebarUserProgile = () => {
+const SidebarUserProfile = () => {
 
      const { authUser } = useContext(AuthContext)
 
@@ -40,4 +40,4 @@ const SidebarUserProgile = () => {
   )
 }
 
-export default SidebarUserProgile
+export default SidebarUserProfile

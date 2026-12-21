@@ -7,6 +7,7 @@ import { ChatProvider } from '../context/ChatContext.jsx'
 import { CommunityProvider } from '../context/CommunityContext.jsx'
 import { NetworkProvider } from '../context/NetworkContext.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
+import { NotificationProvider } from '../context/NotificationContext.jsx';
 
 import { registerSW } from "virtual:pwa-register";
 
@@ -29,7 +30,9 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <ChatProvider>
           <CommunityProvider>
+          <NotificationProvider>
             <App />
+          </NotificationProvider>
           </CommunityProvider>
         </ChatProvider>
       </AuthProvider>

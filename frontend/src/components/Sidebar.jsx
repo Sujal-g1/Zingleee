@@ -7,14 +7,14 @@ import { useTheme } from '../../context/ThemeContext'
 import { ZingleeeLogo } from '../pages/LandingPage'
 import axios from "axios";
 import toast from "react-hot-toast";
-import {Signpost ,UserRound, BellRing,Settings,LogOut,Palette, Share2, Pen, Megaphone, FileText, ShieldCheck, Search, X } from 'lucide-react'; 
 import RainFireflyAnim from './ChatElements/RainFireflyAnim'
 import Menu from './SidebarElements/Menu'
 import SearchUser from './SidebarElements/SearchUser'
 import RequestContainer from './SidebarElements/RequestContainer'
 import FriendsContainer from './SidebarElements/FriendsContainer'
 import CommunityContainer from './SidebarElements/CommunityContainer'
-import SidebarUserProgile from './SidebarElements/SidebarUserProgile'
+import SidebarUserProfile from './SidebarElements/SidebarUserProfile'
+import NotificationCenter from './SidebarElements/NotificationCenter'
 
 const Sidebar = () => {
    const { getUsers, users, setUsers, getRequests, requests, getBlockedUsers } = useContext(ChatContext)
@@ -24,6 +24,7 @@ const Sidebar = () => {
   const { theme, setTheme, THEMES } = useTheme()
   const [searchInput, setSearchInput] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("friends");
   const [showThemes, setShowThemes] = useState(false)
   const [searchResults, setSearchResults] = useState([]);
@@ -189,12 +190,31 @@ useEffect(() => {
           </div>
 
           {/* Menu */}
-        <Menu 
+        {/* <Menu 
         menuOpen={menuOpen}
         setMenuOpen={setMenuOpen}
         showThemes={showThemes} 
         setShowThemes={setShowThemes}
-        />
+        /> */}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <NotificationCenter
+            notifOpen={notifOpen}
+            setNotifOpen={setNotifOpen}
+            setMenuOpen={setMenuOpen}
+            setActiveTab={setActiveTab}
+            setRequestTab={setRequestTab}
+          />
+          <Menu
+            menuOpen={menuOpen}
+            setMenuOpen={(val) => {
+              if (val) setNotifOpen(false);
+              setMenuOpen(val);
+            }}
+            showThemes={showThemes}
+            setShowThemes={setShowThemes}
+          />
+        </div>
 
 
         </div>
@@ -347,7 +367,7 @@ useEffect(() => {
       </div>
 
       {/* Bottom — auth user */}
-      <SidebarUserProgile />
+      <SidebarUserProfile />
       
     </motion.div>
   )

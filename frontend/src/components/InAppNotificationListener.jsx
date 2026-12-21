@@ -5,14 +5,32 @@ import { MessageSquare, Users, UserPlus, X } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { ChatContext } from "../../context/ChatContext";
 import { CommunityContext } from "../../context/CommunityContext";
+import { useTheme } from "../../context/ThemeContext";
 import { decryptIncomingMessage } from "../lib/encryptionService";
 import { playNotificationSound } from "../lib/notificationSound";
+import { useNotifications } from "../../context/NotificationContext";
 
-const NotificationCard = ({ t, avatar, title, subtitle, badge, icon, onClick }) => (
+const NotificationCard = ({
+  t,
+  theme,
+  avatar,
+  title,
+  subtitle,
+  badge,
+  icon,
+  duration = 4000,
+  onClick,
+}) => (
   <motion.div
-    initial={{ opacity: 0, y: -18, scale: 0.94 }}
-    animate={{ opacity: t.visible ? 1 : 0, y: t.visible ? 0 : -14, scale: t.visible ? 1 : 0.94 }}
-    transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
+    initial={{ opacity: 0, y: -22, scale: 0.92 }}
+    animate={{
+      opacity: t.visible ? 1 : 0,
+      y: t.visible ? 0 : -16,
+      scale: t.visible ? 1 : 0.92,
+    }}
+    whileHover={onClick ? { y: -2, scale: 1.015 } : undefined}
+    whileTap={onClick ? { scale: 0.985 } : undefined}
+    transition={{ type: "spring", stiffness: 380, damping: 28 }}
     onClick={() => {
       toast.dismiss(t.id);
       onClick?.();
@@ -23,14 +41,20 @@ const NotificationCard = ({ t, avatar, title, subtitle, badge, icon, onClick }) 
       alignItems: "center",
       gap: 12,
       width: "100%",
-      maxWidth: 340,
+      maxWidth: 344,
       padding: "12px 14px",
-      borderRadius: 16,
-      background: "rgba(15, 12, 32, 0.85)",
-      backdropFilter: "blur(28px)",
-      WebkitBackdropFilter: "blur(28px)",
-      border: "1px solid var(--border-color)",
-      boxShadow: "0 16px 36px rgba(0, 0, 0, 0.45), 0 0 24px -8px var(--glow)",
+      borderRadius: 22,
+      background: `linear-gradient(135deg, ${theme.accent}22 0%, rgba(14, 14, 24, 0.52) 55%, ${theme.accent2}16 100%)`,
+      backdropFilter: "blur(32px) saturate(180%)",
+      WebkitBackdropFilter: "blur(32px) saturate(180%)",
+      border: `1px solid ${theme.accent}42`,
+      boxShadow: `
+        inset 0 1px 1px rgba(255, 255, 255, 0.32),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+        inset 0 0 24px ${theme.accent}18,
+        0 18px 40px rgba(0, 0, 0, 0.42),
+        0 0 26px -8px ${theme.glow}
+      `,
       color: "#fff",
       fontFamily: "Outfit, sans-serif",
       cursor: onClick ? "pointer" : "default",
@@ -38,87 +62,164 @@ const NotificationCard = ({ t, avatar, title, subtitle, badge, icon, onClick }) 
       pointerEvents: "auto",
     }}
   >
-    {/* Left accent bar */}
+    {/* Top specular glass reflection */}
     <div
       style={{
         position: "absolute",
-        left: 0,
         top: 0,
-        bottom: 0,
-        width: 3,
-        background: "linear-gradient(180deg, var(--accent), var(--accent2))",
+        left: "10%",
+        right: "10%",
+        height: 1,
+        background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.55), ${theme.accent2}aa, transparent)`,
+        pointerEvents: "none",
       }}
     />
 
-    {/* Avatar or Fallback Icon */}
-    {avatar ? (
-      <img
-        src={avatar}
-        alt={title}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 12,
-          objectFit: "cover",
-          border: "1px solid var(--border-color)",
-          flexShrink: 0,
-        }}
-      />
-    ) : (
-      <div
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 12,
-          background: "linear-gradient(135deg, var(--accent), var(--accent2))",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          boxShadow: "0 6px 16px -4px var(--glow)",
-          flexShrink: 0,
-        }}
-      >
-        {icon}
-      </div>
-    )}
+    {/* Soft refracted orb inside the glass */}
+    <div
+      style={{
+        position: "absolute",
+        top: -28,
+        left: -18,
+        width: 96,
+        height: 96,
+        borderRadius: "50%",
+        background: theme.orb1,
+        opacity: 0.24,
+        filter: "blur(28px)",
+        pointerEvents: "none",
+      }}
+    />
 
-    {/* Text */}
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <span
+    {/* Avatar / Icon */}
+    <div
+      style={{
+        position: "relative",
+        zIndex: 2,
+        width: 42,
+        height: 42,
+        borderRadius: 14,
+        padding: 1.5,
+        background: `linear-gradient(135deg, rgba(255,255,255,0.45), ${theme.accent}, ${theme.accent2})`,
+        boxShadow: `0 6px 16px -4px ${theme.glow}`,
+        flexShrink: 0,
+      }}
+    >
+      {avatar ? (
+        <img
+          src={avatar}
+          alt={title}
           style={{
-            fontSize: 13.5,
-            fontWeight: 600,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
+            width: "100%",
+            height: "100%",
+            borderRadius: 12.5,
+            objectFit: "cover",
+            display: "block",
+            background: "rgba(0,0,0,0.3)",
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            borderRadius: 12.5,
+            background: `linear-gradient(135deg, ${theme.accent}cc, ${theme.accent2}99)`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          {title}
-        </span>
-        {badge && (
+          {icon}
+        </div>
+      )}
+    </div>
+
+    {/* Text */}
+    <div style={{ position: "relative", zIndex: 2, flex: 1, minWidth: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
           <span
             style={{
-              fontSize: 10,
+              fontSize: 13.5,
               fontWeight: 600,
-              padding: "1px 6px",
-              borderRadius: 999,
-              background: "var(--glass)",
-              border: "1px solid var(--border-color)",
-              color: "var(--accent2)",
-              flexShrink: 0,
+              letterSpacing: "-0.01em",
+              color: "rgba(255,255,255,0.96)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
           >
-            {badge}
+            {title}
           </span>
-        )}
+
+          {badge && (
+            <span
+              style={{
+                fontSize: 9.5,
+                fontWeight: 600,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                padding: "2px 7px",
+                borderRadius: 999,
+                background: `${theme.accent}28`,
+                border: `1px solid ${theme.accent2}44`,
+                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.2)",
+                color: "#fff",
+                flexShrink: 0,
+              }}
+            >
+              {badge}
+            </span>
+          )}
+        </div>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            toast.dismiss(t.id);
+          }}
+          aria-label="Dismiss notification"
+          style={{
+            background: "rgba(255,255,255,0.08)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: 999,
+            color: "rgba(255,255,255,0.65)",
+            cursor: "pointer",
+            width: 22,
+            height: 22,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            transition: "all 0.15s ease",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = `${theme.accent}44`;
+            e.currentTarget.style.color = "#fff";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+            e.currentTarget.style.color = "rgba(255,255,255,0.65)";
+          }}
+        >
+          <X size={12} />
+        </button>
       </div>
 
       <p
         style={{
           margin: "2px 0 0",
           fontSize: 12.5,
-          color: "rgba(255,255,255,0.68)",
+          lineHeight: 1.35,
+          color: "rgba(255, 255, 255, 0.74)",
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
@@ -128,26 +229,24 @@ const NotificationCard = ({ t, avatar, title, subtitle, badge, icon, onClick }) 
       </p>
     </div>
 
-    {/* Dismiss button */}
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        toast.dismiss(t.id);
-      }}
-      aria-label="Dismiss notification"
+    {/* Subtle liquid progress line */}
+    <motion.div
+      initial={{ scaleX: 1 }}
+      animate={{ scaleX: 0 }}
+      transition={{ duration: duration / 1000, ease: "linear" }}
       style={{
-        background: "none",
-        border: "none",
-        color: "rgba(255,255,255,0.45)",
-        cursor: "pointer",
-        padding: 4,
-        display: "flex",
-        alignItems: "center",
-        flexShrink: 0,
+        position: "absolute",
+        bottom: 0,
+        left: 16,
+        right: 16,
+        height: 2,
+        borderRadius: 999,
+        transformOrigin: "left",
+        background: `linear-gradient(90deg, ${theme.accent}, ${theme.accent2})`,
+        boxShadow: `0 0 8px ${theme.glow}`,
+        opacity: 0.9,
       }}
-    >
-      <X size={14} />
-    </button>
+    />
   </motion.div>
 );
 
@@ -161,24 +260,32 @@ const InAppNotificationListener = () => {
     closeMainView,
     myCommunities,
   } = useContext(CommunityContext);
+  const { currentTheme } = useTheme();
+  const { addNotification, removeByGroupKey, notifMuted } = useNotifications();
+
+  // Auto-clear pending notifications when opening that DM or Community
+  useEffect(() => {
+    if (selectedUser?._id) {
+      removeByGroupKey(`dm:${selectedUser._id}`);
+    }
+  }, [selectedUser?._id, removeByGroupKey]);
+
+  useEffect(() => {
+    if (selectedCommunity?._id) {
+      removeByGroupKey(`comm:${selectedCommunity._id}`);
+    }
+  }, [selectedCommunity?._id, removeByGroupKey]);
 
   useEffect(() => {
     if (!socket || !authUser) return;
 
-    const isMuted = () =>
-      localStorage.getItem("zingleee_notif_muted") === "true";
-
     // 1. Direct Messages (with E2EE decryption for preview)
     const handleNewMessage = async (newMessage) => {
-      if (isMuted()) return;
-
       const senderId = String(newMessage.senderId?._id || newMessage.senderId);
       if (senderId === String(authUser._id)) return;
 
-      // Suppress if already viewing this exact DM
       const isViewingThisChat =
         !selectedCommunity && String(selectedUser?._id) === senderId;
-
       if (isViewingThisChat) return;
 
       const sender =
@@ -205,19 +312,34 @@ const InAppNotificationListener = () => {
         ? "🎤 Sent a voice message"
         : "Sent a new message";
 
+      addNotification({
+        groupKey: `dm:${senderId}`,
+        type: "dm",
+        title: sender?.fullName || "New Message",
+        subtitle: preview,
+        avatar: sender?.profilePic,
+        badge: "DM",
+        payload: sender,
+      });
+
+      if (notifMuted) return;
+
       playNotificationSound();
 
       toast.custom(
         (t) => (
           <NotificationCard
             t={t}
+            theme={currentTheme}
             avatar={sender?.profilePic}
             title={sender?.fullName || "New Message"}
             subtitle={preview}
             badge="DM"
+            duration={4000}
             icon={<MessageSquare size={18} color="#fff" />}
             onClick={() => {
               if (sender && typeof sender === "object") {
+                removeByGroupKey(`dm:${senderId}`);
                 clearSelectedCommunity();
                 closeMainView();
                 setSelectedUser(sender);
@@ -231,14 +353,10 @@ const InAppNotificationListener = () => {
 
     // 2. Community Messages
     const handleCommunityMessage = (message) => {
-      if (isMuted()) return;
-
       const senderId = String(message.senderId?._id || message.senderId);
       if (senderId === String(authUser._id)) return;
 
       const commId = String(message.communityId?._id || message.communityId);
-
-      // Suppress if already viewing this exact community
       if (String(selectedCommunity?._id) === commId) return;
 
       const community = myCommunities.find((c) => String(c._id) === commId);
@@ -247,19 +365,34 @@ const InAppNotificationListener = () => {
         ? `${senderName}: ${message.content}`
         : `${senderName} sent a media message`;
 
+      addNotification({
+        groupKey: `comm:${commId}`,
+        type: "community",
+        title: community?.name || "Community",
+        subtitle: preview,
+        avatar: community?.icon || community?.avatar,
+        badge: "Community",
+        payload: community,
+      });
+
+      if (notifMuted) return;
+
       playNotificationSound();
 
       toast.custom(
         (t) => (
           <NotificationCard
             t={t}
+            theme={currentTheme}
             avatar={community?.icon || community?.avatar}
             title={community?.name || "Community"}
             subtitle={preview}
             badge="Community"
+            duration={4000}
             icon={<Users size={18} color="#fff" />}
             onClick={() => {
               if (community) {
+                removeByGroupKey(`comm:${commId}`);
                 closeMainView();
                 selectCommunity(community);
               }
@@ -272,18 +405,32 @@ const InAppNotificationListener = () => {
 
     // 3. Incoming Friend Request
     const handleNewFriendRequest = (request) => {
-      if (isMuted()) return;
+      const sender = request?.sender;
+
+      addNotification({
+        groupKey: `req:${sender?._id || request?._id || Date.now()}`,
+        type: "request",
+        title: sender?.fullName || "New Friend Request",
+        subtitle: "Sent you a friend request",
+        avatar: sender?.profilePic,
+        badge: "Request",
+        payload: request,
+      });
+
+      if (notifMuted) return;
+
       playNotificationSound();
 
-      const sender = request?.sender;
       toast.custom(
         (t) => (
           <NotificationCard
             t={t}
+            theme={currentTheme}
             avatar={sender?.profilePic}
             title={sender?.fullName || "New Friend Request"}
             subtitle="Sent you a friend request"
             badge="Request"
+            duration={4500}
             icon={<UserPlus size={18} color="#fff" />}
           />
         ),
@@ -293,20 +440,36 @@ const InAppNotificationListener = () => {
 
     // 4. Friend Request Accepted
     const handleFriendRequestAccepted = (data) => {
-      if (isMuted()) return;
+      const friendId = data?.friend?._id;
+
+      addNotification({
+        groupKey: `friend:${friendId || Date.now()}`,
+        type: "friend",
+        title: data?.friend?.fullName || "Friend Request Accepted",
+        subtitle: "Accepted your friend request",
+        avatar: data?.friend?.profilePic,
+        badge: "Friend",
+        payload: data?.friend,
+      });
+
+      if (notifMuted) return;
+
       playNotificationSound();
 
       toast.custom(
         (t) => (
           <NotificationCard
             t={t}
+            theme={currentTheme}
             avatar={data?.friend?.profilePic}
             title={data?.friend?.fullName || "Friend Request Accepted"}
             subtitle="Accepted your friend request"
             badge="Friend"
+            duration={4500}
             icon={<UserPlus size={18} color="#fff" />}
             onClick={() => {
               if (data?.friend) {
+                if (friendId) removeByGroupKey(`friend:${friendId}`);
                 clearSelectedCommunity();
                 closeMainView();
                 setSelectedUser(data.friend);
@@ -336,6 +499,10 @@ const InAppNotificationListener = () => {
     selectedCommunity,
     users,
     myCommunities,
+    currentTheme,
+    notifMuted,
+    addNotification,
+    removeByGroupKey,
     selectCommunity,
     clearSelectedCommunity,
     closeMainView,
