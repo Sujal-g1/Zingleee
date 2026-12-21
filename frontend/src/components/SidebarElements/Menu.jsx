@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from "react-hot-toast";
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
@@ -14,6 +14,10 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
   const { logout, authUser } = useContext(AuthContext);
   const { canInstall, isInstalled, isIOS, promptInstall } = usePWAInstall();
   const navigate = useNavigate();
+
+  const [notifMuted, setNotifMuted] = useState(
+    () => localStorage.getItem("zingleee_notif_muted") === "true"
+  );
 
   // share profile ----------------------
   const handleShareInvite = async () => {
@@ -63,12 +67,24 @@ const Menu = ({ menuOpen, setMenuOpen, showThemes, setShowThemes }) => {
     }
   };
 
+  const handleToggleNotifications = () => {
+    const next = !notifMuted;
+    setNotifMuted(next);
+    localStorage.setItem("zingleee_notif_muted", String(next));
+    toast.success(next ? "Notifications muted" : "Notifications enabled");
+    setMenuOpen(false);
+  };
+
   const menuItems = [
     { icon: <UserRound size={16} />, label: 'Edit Profile', action: () => { navigate('/profile'); setMenuOpen(false); } },
     { icon: <Palette size={16} />, label: 'Themes', action: () => { setShowThemes(!showThemes); setMenuOpen(false); } },
     { icon: <Megaphone size={16} />, label: 'Zingleee voice', action: () => { navigate('/voice'); setMenuOpen(false); } },
     { icon: <BellRing size={16} />, label: 'Notifications', action: () => setMenuOpen(false) },
     { icon: <Settings size={16} />, label: 'Settings', action: () => setMenuOpen(false) },
+    { icon: notifMuted ? <BellOff size={16} /> : <BellRing size={16} />,
+      label: notifMuted ? 'Unmute Alerts' : 'Mute Alerts',
+      action: handleToggleNotifications,
+    },
     { icon: <Share2 size={16} />, label: 'Invite Friends', action: handleShareInvite },
     ...(!isInstalled
       ? [{ icon: <Download size={16} />, label: 'Install App', action: handleInstallApp }]

@@ -20,6 +20,7 @@ import { NetworkContext } from '../context/NetworkContext'
 import { ThemeProvider } from '../context/ThemeContext'
 import { useNavigate } from "react-router-dom"
 import PWAInstallPopup from './components/PWAInstallPopup'
+import InAppNotificationListener from './components/InAppNotificationListener'
 
 
 
@@ -186,6 +187,7 @@ const App = () => {
           />
           <AppRoutes />
           <PWAInstallPopup />
+          <InAppNotificationListener />
         </div>
       </div>
     </ThemeProvider>
