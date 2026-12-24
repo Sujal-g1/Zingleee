@@ -687,6 +687,24 @@ const FeatureGroup = ({ group, index }) => {
   );
 };
 
+const policyLinks = [
+  {
+    title: "Privacy Policy",
+    desc: "How Zingleee handles accounts, Zinglee IDs, E2EE keys, and retention.",
+    to: "/privacy",
+  },
+  // {
+  //   title: "Safety & Community Guidelines",
+  //   desc: "Rules for private DMs, anonymous aliases, moderation, and reporting.",
+  //   to: "/safety",
+  // },
+  {
+    title: "Terms of Service",
+    desc: "Acceptable use, account responsibilities, and service terms.",
+    to: "/terms",
+  },
+];
+
 /* =========================================================
    MAIN PAGE
 ========================================================= */
@@ -1151,8 +1169,65 @@ const InstructionsPage = () => {
                     item={item}
                     index={index}
                   />
+                  
                 ))}
               </div>
+
+              <section
+  style={{
+    marginTop: 22,
+    padding: "20px 22px",
+    borderRadius: 20,
+    border: "1px solid var(--border-color)",
+    background: "var(--glass)",
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+  }}
+>
+  <div
+    style={{
+      fontFamily: "monospace",
+      fontSize: 9,
+      letterSpacing: ".15em",
+      color: "var(--accent)",
+    }}
+  >
+    LEGAL & SAFETY PAGES
+  </div>
+
+  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    {policyLinks.map((link) => (
+      <button
+        key={link.to}
+        type="button"
+        onClick={() => navigate(link.to)}
+        style={{
+          width: "100%",
+          textAlign: "left",
+          padding: "12px 14px",
+          borderRadius: 14,
+          border: "1px solid rgba(255,255,255,.07)",
+          background: "rgba(255,255,255,.025)",
+          color: "#fff",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 13.5, fontWeight: 700 }}>{link.title}</div>
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,.45)", marginTop: 2 }}>
+            {link.desc}
+          </div>
+        </div>
+        <ArrowRight size={16} style={{ color: "var(--accent2)", flexShrink: 0 }} />
+      </button>
+    ))}
+  </div>
+</section>
             </motion.div>
           )}
 
