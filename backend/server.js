@@ -13,6 +13,7 @@ import communityMemberRouter from "./community/routes/communityMemberRoutes.js";
 import joinRequestRouter from "./community/routes/joinRequestRoutes.js";
 import communityMessageRouter from "./community/routes/communityMessageRoutes.js";
 import communityRouter from "./community/routes/communityRoutes.js";
+import CommunityMember from "./community/models/CommunityMember.js";
 
 import { Server } from "socket.io";
 
@@ -65,18 +66,26 @@ export const emitToUser = (userId, event, data) => {
 };
 
 // Socket.IO connection handler
-io.on("connection", (socket) => {
+io.on("connection", async (socket) => {
   const userId = socket.handshake.query.userId;
-
-  // console.log("User Connected:", userId);
 
   if (userId) {
     userSocketMap[userId] = socket.id;
     socket.join(userId.toString());
+
+    try {
+      const memberships = await CommunityMember.find({
+        userId,
+        status: { $in: ["active", "muted"] },
+      }).select("communityId");
+
+      memberships.forEach((m) => {
+        socket.join(`community:${m.communityId}`);
+      });
+    } catch (err) {
+      console.error("Failed to auto-join community rooms:", err.message);
+    }
   }
-
-  
-
   // Emit online users
   io.emit("getOnlineUsers", Object.keys(userSocketMap));
 

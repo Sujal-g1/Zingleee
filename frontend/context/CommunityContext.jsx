@@ -108,15 +108,12 @@ export const CommunityProvider = ({ children }) => {
   );
 
   const clearSelectedCommunity = useCallback(() => {
-    if (socket && activeRoomRef.current) {
-      socket.emit("community:leave", { communityId: activeRoomRef.current });
-      activeRoomRef.current = null;
-    }
+    activeRoomRef.current = null;
     setSelectedCommunity(null);
     setMyMembership(null);
     setCommunityMessages([]);
     setPendingRequests([]);
-  }, [socket]);
+  }, []);
 
   const createCommunity = async (payload) => {
     const { data } = await axios.post("/api/community", payload);
@@ -216,6 +213,7 @@ export const CommunityProvider = ({ children }) => {
     const { data } = await axios.delete(`/api/community/${communityId}/leave`);
     if (data.success) {
       toast.success("Left community");
+      socket?.emit("community:leave", { communityId });
       await getMyCommunities();
       if (selectedCommunity?._id === communityId) clearSelectedCommunity();
     }
@@ -227,21 +225,21 @@ export const CommunityProvider = ({ children }) => {
     setPreviewCommunity(null);
     setMainView("create");
   }, [setSelectedUser]);
-  
+
   const openCommunityPreview = useCallback(
     async (community) => {
       setSelectedUser(null);
       setSelectedCommunity(null);
       setPreviewCommunity(community);
       setMainView("preview");
-  
+
       if (community?._id) {
         await fetchMembershipAndMeta(community._id);
       }
     },
     [fetchMembershipAndMeta, setSelectedUser]
   );
-  
+
   const closeMainView = useCallback(() => {
     setMainView("chat");
     setPreviewCommunity(null);
@@ -251,6 +249,7 @@ export const CommunityProvider = ({ children }) => {
     const { data } = await axios.delete(`/api/community/${communityId}`);
     if (data.success) {
       toast.success("Community deleted");
+      socket?.emit("community:leave", { communityId });
       setMyCommunities((prev) => prev.filter((c) => c._id !== communityId));
       setDiscoverList((prev) => prev.filter((c) => c._id !== communityId));
       if (selectedCommunity?._id === communityId) {
@@ -262,41 +261,55 @@ export const CommunityProvider = ({ children }) => {
     }
   };
 
-
-  // Join/leave socket room when active community changes
+  // Ensure active community room is joined without detaching from other communities
   useEffect(() => {
     if (!socket) return;
     const communityId = selectedCommunity?._id;
 
-    if (activeRoomRef.current && activeRoomRef.current !== communityId) {
-      socket.emit("community:leave", { communityId: activeRoomRef.current });
-      activeRoomRef.current = null;
-    }
-
-    if (communityId && myMembership && ["active", "muted"].includes(myMembership.status)) {
+    if (
+      communityId &&
+      myMembership &&
+      ["active", "muted"].includes(myMembership.status) &&
+      activeRoomRef.current !== communityId
+    ) {
       socket.emit("community:join", { communityId });
       activeRoomRef.current = communityId;
     }
-
-    return () => {
-      if (activeRoomRef.current) {
-        socket.emit("community:leave", { communityId: activeRoomRef.current });
-        activeRoomRef.current = null;
-      }
-    };
   }, [socket, selectedCommunity?._id, myMembership]);
+
+  // Sync newly approved/added communities and subscribe immediately
+  useEffect(() => {
+    if (!socket) return;
+
+    const onCommunityAdded = ({ community }) => {
+      if (!community?._id) return;
+
+      setMyCommunities((prev) =>
+        prev.some((c) => String(c._id) === String(community._id))
+          ? prev
+          : [community, ...prev]
+      );
+
+      socket.emit("community:join", { communityId: community._id });
+    };
+
+    socket.on("community:added", onCommunityAdded);
+    return () => socket.off("community:added", onCommunityAdded);
+  }, [socket]);
 
   // Listen for real-time community messages & deletions
   useEffect(() => {
     if (!socket) return;
 
     const onNewMessage = (msg) => {
-      if (String(msg.communityId) !== String(selectedCommunity?._id)) return;
+      const msgCommId = msg.communityId?._id || msg.communityId;
+      if (String(msgCommId) !== String(selectedCommunity?._id)) return;
       setCommunityMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
     };
 
     const onMessageDeleted = (deleted) => {
-      if (String(deleted.communityId) !== String(selectedCommunity?._id)) return;
+      const delCommId = deleted.communityId?._id || deleted.communityId;
+      if (String(delCommId) !== String(selectedCommunity?._id)) return;
       setCommunityMessages((prev) =>
         prev.map((m) =>
           m._id === deleted._id
@@ -348,7 +361,7 @@ export const CommunityProvider = ({ children }) => {
         openCreateView,
         openCommunityPreview,
         closeMainView,
-        deleteCommunity
+        deleteCommunity,
       }}
     >
       {children}

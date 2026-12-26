@@ -32,6 +32,7 @@ const InAppNotificationListener = () => {
   useEffect(() => {
     if (selectedCommunity?._id) {
       removeByGroupKey(`comm:${selectedCommunity._id}`);
+      removeByGroupKey(`comm-added:${selectedCommunity._id}`);
     }
   }, [selectedCommunity?._id, removeByGroupKey]);
 
@@ -113,7 +114,12 @@ const InAppNotificationListener = () => {
       const commId = String(message.communityId?._id || message.communityId);
       if (String(selectedCommunity?._id) === commId) return;
 
-      const community = myCommunities.find((c) => String(c._id) === commId);
+      const embeddedComm =
+        typeof message.communityId === "object" ? message.communityId : null;
+      const community =
+        myCommunities.find((c) => String(c._id) === commId) ||
+        embeddedComm || { _id: commId, name: "Community" };
+
       const senderName = message.senderId?.fullName || "Someone";
       const preview = message.content
         ? `${senderName}: ${message.content}`
@@ -142,11 +148,49 @@ const InAppNotificationListener = () => {
         duration: 4000,
         icon: <Users size={17} />,
         onClick: () => {
-          if (community) {
-            removeByGroupKey(`comm:${commId}`);
-            closeMainView();
-            selectCommunity(community);
-          }
+          removeByGroupKey(`comm:${commId}`);
+          closeMainView();
+          selectCommunity(community);
+        },
+      });
+    };
+
+    // 2b. Added / Approved into a Community
+    const handleCommunityAdded = (data) => {
+      const community = data?.community;
+      const commId = community?._id;
+      if (!commId) return;
+
+      const commAvatar = community?.icon || community?.avatar || null;
+      const subtitle = data?.addedBy?.fullName
+        ? `${data.addedBy.fullName} approved your request`
+        : "You were added to this community";
+
+      addNotification({
+        groupKey: `comm-added:${commId}`,
+        type: "community",
+        title: community?.name || "Community",
+        subtitle,
+        avatar: commAvatar,
+        badge: "Joined",
+        payload: community,
+      });
+
+      if (notifMuted) return;
+
+      playNotificationSound();
+
+      showAlertCard({
+        avatar: commAvatar,
+        title: community?.name || "Community",
+        subtitle,
+        badge: "Joined",
+        duration: 4500,
+        icon: <Users size={17} />,
+        onClick: () => {
+          removeByGroupKey(`comm-added:${commId}`);
+          closeMainView();
+          selectCommunity(community);
         },
       });
     };
@@ -220,12 +264,14 @@ const InAppNotificationListener = () => {
 
     socket.on("newMessage", handleNewMessage);
     socket.on("community:newMessage", handleCommunityMessage);
+    socket.on("community:added", handleCommunityAdded);
     socket.on("newFriendRequest", handleNewFriendRequest);
     socket.on("friendRequestAccepted", handleFriendRequestAccepted);
 
     return () => {
       socket.off("newMessage", handleNewMessage);
       socket.off("community:newMessage", handleCommunityMessage);
+      socket.off("community:added", handleCommunityAdded);
       socket.off("newFriendRequest", handleNewFriendRequest);
       socket.off("friendRequestAccepted", handleFriendRequestAccepted);
     };
