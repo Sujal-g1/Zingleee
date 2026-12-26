@@ -19,6 +19,7 @@ import {
   Bell,
   ChevronRight,
   CheckCircle2,
+  ChevronLeft,
 } from "lucide-react";
 
 /* =========================================================
@@ -875,7 +876,7 @@ const InstructionsPage = () => {
             TABS
         ================================================= */}
 
-        <div
+        {/* <div
           style={{
             display: "flex",
             justifyContent: "center",
@@ -929,7 +930,93 @@ const InstructionsPage = () => {
               </button>
             ))}
           </div>
-        </div>
+        </div> */}
+
+<div
+  style={{
+    display: "flex",
+    justifyContent: "center",
+    marginBottom: 36,
+    width: "100%",
+    minWidth: 0,
+  }}
+>
+  <div
+    className="glass"
+    style={{
+      display: "flex",
+      alignItems: "center",
+      gap: 4,
+      padding: 5,
+      borderRadius: 999,
+      width: "100%",
+      maxWidth: 480,
+      boxSizing: "border-box",
+      overflow: "hidden",
+    }}
+  >
+    {tabs.map((tab) => {
+      const isActive = activeTab === tab.id;
+      return (
+        <motion.button
+          key={tab.id}
+          type="button"
+          layout
+          onClick={() => setActiveTab(tab.id)}
+          transition={{
+            layout: { type: "spring", stiffness: 320, damping: 28 },
+          }}
+          style={{
+            position: "relative",
+            flex: isActive ? "0 0 auto" : "1 1 0%",
+            minWidth: 0,
+            padding: isActive ? "9px 16px" : "9px 10px",
+            borderRadius: 999,
+            border: "none",
+            background: "transparent",
+            cursor: "pointer",
+            fontFamily: "Outfit, sans-serif",
+            fontSize: 12,
+            fontWeight: isActive ? 600 : 500,
+            color: isActive ? "#fff" : "rgba(255,255,255,0.48)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            WebkitTapHighlightColor: "transparent",
+          }}
+        >
+          {isActive && (
+            <motion.span
+              layoutId="instructionsActiveTabPill"
+              transition={{ type: "spring", stiffness: 360, damping: 30 }}
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: 999,
+                background:
+                  "linear-gradient(135deg, var(--accent), var(--accent2))",
+                boxShadow: "0 4px 15px var(--glow)",
+                zIndex: 0,
+              }}
+            />
+          )}
+          <span
+            style={{
+              position: "relative",
+              zIndex: 1,
+              display: "block",
+              overflow: "hidden",
+              textOverflow: isActive ? "clip" : "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {tab.label}
+          </span>
+        </motion.button>
+      );
+    })}
+  </div>
+</div>
 
         {/* =================================================
             TAB CONTENT
@@ -1416,9 +1503,8 @@ const InstructionsPage = () => {
               fontWeight: 600,
             }}
           >
+            <ChevronLeft size={15} />
             Back to Zingleee
-
-            <ChevronRight size={15} />
           </motion.button>
         </motion.div>
       </motion.main>
