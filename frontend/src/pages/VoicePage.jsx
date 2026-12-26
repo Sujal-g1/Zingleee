@@ -5,8 +5,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import {
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
+  ChevronRight,
   Check,
   ChevronLeft,
   Heart,
@@ -460,7 +459,7 @@ const VoicePage = () => {
                   boxShadow: "0 0 20px var(--glow)",
                 }}
               >
-                <ArrowRight size={15} />
+                <ChevronRight size={15} />
               </span>
             </motion.button>
           </motion.div>
@@ -716,7 +715,7 @@ const VoicePage = () => {
               Terms & Conditions
             </span>
 
-            <ArrowRight
+            <ChevronRight
               size={15}
               style={{
                 color: "rgba(255,255,255,.3)",
@@ -780,7 +779,7 @@ const VoicePage = () => {
               Privacy Policy
             </span>
 
-            <ArrowRight
+            <ChevronRight
               size={15}
               style={{
                 color: "rgba(255,255,255,.3)",

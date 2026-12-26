@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft,
+  ChevronLeft,
   ArrowUpRight,
   Check,
   Shield,
@@ -561,7 +561,7 @@ const handleBack = () => {
               fontWeight: 600,
             }}
           >
-            <ArrowLeft size={14} />
+            <ChevronLeft size={14} />
             Back to Home
           </motion.button>
 
@@ -1045,7 +1045,7 @@ const handleBack = () => {
                 fontWeight: 600,
               }}
             >
-              <ArrowLeft size={14} />
+              <ChevronLeft size={14} />
               Back to Zingleee
             </motion.button>
           </motion.div>

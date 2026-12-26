@@ -7,7 +7,7 @@ import { formatMsgTime } from '../lib/utils'
 import assets from '../assets/assets'
 import toast from 'react-hot-toast'
 import { useNavigate } from "react-router-dom"
-import { ArrowDownFromLine,ArrowLeft, ArrowUpFromLine, Images, Mic, Pause, Phone, Search, Video,Forward, MoreVertical, Camera, CameraOff, MicOff, PhoneOff, RefreshCw} from 'lucide-react'; 
+import { ArrowDownFromLine,ChevronLeft, ArrowUpFromLine, Images, Mic, Pause, Phone, Search, Video,Forward, MoreVertical, Camera, CameraOff, MicOff, PhoneOff, RefreshCw} from 'lucide-react'; 
 import ChatNavbar from './ChatElements/ChatNavbar'
 import VideoCallOverlay from './ChatElements/VideoCallOverlay'
 import ChatMessages from './ChatElements/ChatMessages'

@@ -21,6 +21,7 @@ import { ThemeProvider } from '../context/ThemeContext'
 import { useNavigate } from "react-router-dom"
 import PWAInstallPopup from './components/PWAInstallPopup'
 import InAppNotificationListener from './components/InAppNotificationListener'
+import { installGlassToastPatch } from "./lib/glassToast";
 
 
 
@@ -164,27 +165,25 @@ if (!isOnline) {
 }
 
 const App = () => {
+
+  installGlassToastPatch();
+
   return (
     <ThemeProvider>
       <div className="noise" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
         <BgOrbs />
         <div style={{ position: 'relative', zIndex: 2 }}>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              style: {
-                background: 'rgba(20,20,40,0.9)',
-                backdropFilter: 'blur(20px)',
-                color: '#fff',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                fontFamily: 'Outfit, sans-serif',
-                fontSize: '14px',
-              },
-              success: { iconTheme: { primary: '#4ade80', secondary: 'transparent' } },
-              error:   { iconTheme: { primary: '#f87171', secondary: 'transparent' } },
-            }}
-          />
+         <Toaster
+  position="top-right"
+  gutter={10}
+  toastOptions={{
+    style: {
+      background: "transparent",
+      boxShadow: "none",
+      padding: 0,
+    },
+  }}
+/>
           <AppRoutes />
           <PWAInstallPopup />
           <InAppNotificationListener />

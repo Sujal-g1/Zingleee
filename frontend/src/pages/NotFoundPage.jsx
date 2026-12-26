@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Home, Radio, Terminal } from "lucide-react";
+import { ChevronLeft, Home, Radio, Terminal } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ZingleeeLogo } from "./LandingPage";
 
@@ -537,7 +537,7 @@ export default function NotFoundPage() {
               backdropFilter: "blur(12px)",
             }}
           >
-            <ArrowLeft size={16} />
+            <ChevronLeft size={16} />
 
             Go Back
           </motion.button>

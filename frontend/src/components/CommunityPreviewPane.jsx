@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeft, Users, Activity, Clock, Shield, Lock, Globe, Send } from "lucide-react";
+import { ChevronLeft, Users, Activity, Clock, Shield, Lock, Globe, Send } from "lucide-react";
 import toast from "react-hot-toast";
 import { useCommunity } from "../../context/CommunityContext";
 
@@ -54,7 +54,7 @@ const CommunityPreviewPane = () => {
       <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button onClick={closeMainView} style={backBtn} title="Back">
-            <ArrowLeft size={17} />
+            <ChevronLeft size={17} />
           </button>
           <span style={{ fontSize: 13, opacity: 0.7 }}>Community Overview</span>
         </div>

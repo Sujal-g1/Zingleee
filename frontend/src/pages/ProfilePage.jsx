@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sparkles, Wand2 } from "lucide-react";
+import { ChevronLeft, Save, Sparkles, Wand2, Loader2 } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import assets from "../assets/assets";
@@ -151,7 +151,8 @@ const ProfilePage = () => {
               gap: 6,
             }}
           >
-            ← Back to chats
+            <ChevronLeft size={14} />
+            Back to chats
           </button>
 
           <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 26, marginBottom: 6 }}>Your Profile</h2>
@@ -261,15 +262,32 @@ const ProfilePage = () => {
             </div>
 
             <motion.button
-              type="submit"
-              disabled={saving}
-              className="btn-primary"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              style={{ width: "100%", fontSize: 15, padding: "13px 0", borderRadius: 50, marginTop: 4 }}
-            >
-              {saving ? "Saving..." : "Save Changes ✓"}
-            </motion.button>
+            type="submit"
+            disabled={saving}
+            className="btn-primary text-white hover:text-white disabled:cursor-not-allowed disabled:opacity-75"
+            whileHover={saving ? undefined : { scale: 1.02 }}
+            whileTap={saving ? undefined : { scale: 0.97 }}
+            style={{
+              width: "100%",
+              fontSize: 15,
+              padding: "13px 0",
+              borderRadius: 50,
+              marginTop: 4,
+            }}
+          >
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2 text-current">
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                <span>Saving...</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center justify-center gap-2 text-current">
+                <Save className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Save Changes</span>
+              </span>
+            )}
+          </motion.button>
+
           </form>
         </div>
 

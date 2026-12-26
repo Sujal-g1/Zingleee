@@ -4,7 +4,7 @@ import { ChatContext } from "../../../context/ChatContext";
 import { AuthContext } from "../../../context/AuthContext";
 import assets from "../../assets/assets";
 import { resolveUserAvatar } from "../../lib/avatars";
-import { ArrowLeft, Phone, Video, MoreVertical } from "lucide-react";
+import { ChevronLeft, Phone, Video, MoreVertical } from "lucide-react";
 
 
 const ChatNavbar = ({
@@ -101,7 +101,7 @@ const ChatNavbar = ({
       width: '36px', height: '36px', padding: 0, flexShrink: 0
     }}
   >
-    <ArrowLeft size={22} />
+    <ChevronLeft size={22} />
   </button>
 
   {/* ---- 2. Avatar Container ---- */}

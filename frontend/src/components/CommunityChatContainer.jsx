@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
+  ChevronLeft,
   Clock,
   Shield,
   Trash2,
@@ -169,7 +169,7 @@ const CommunityChatContainer = () => {
   >
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
       <button type="button" onClick={clearSelectedCommunity} style={iconBtn} title="Back">
-        <ArrowLeft size={16} />
+        <ChevronLeft size={16} />
       </button>
       <div style={{ minWidth: 0 }}>
         <strong

@@ -75,6 +75,8 @@ io.on("connection", (socket) => {
     socket.join(userId.toString());
   }
 
+  
+
   // Emit online users
   io.emit("getOnlineUsers", Object.keys(userSocketMap));
 

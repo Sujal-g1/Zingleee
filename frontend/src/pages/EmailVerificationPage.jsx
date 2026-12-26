@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useState, useRef } from "react";
 import { onAuthStateChanged, } from "firebase/auth";
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Loader2, ChevronLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ZingleeeLogo } from "./LandingPage";
 import { auth } from "../firebase";
@@ -477,7 +477,7 @@ const EmailVerificationPage = () => {
               gap: 5,
             }}
           >
-            <ArrowLeft size={13} />
+            <ChevronLeft size={13} />
             Back to login
           </motion.button>
         </div>

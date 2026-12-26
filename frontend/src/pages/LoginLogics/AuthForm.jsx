@@ -1,8 +1,8 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Lock,
   Mail,
@@ -213,7 +213,7 @@ const AuthForm = ({
                 padding: 0,
               }}
             >
-              <ArrowLeft size={14} />
+              <ChevronLeft size={14} />
               Back
             </button>
 
@@ -388,7 +388,7 @@ const AuthForm = ({
           : "Sign In"}
       </span>
 
-      <ArrowRight size={16} />
+      <ChevronRight size={16} />
     </>
   )}
 </motion.button>

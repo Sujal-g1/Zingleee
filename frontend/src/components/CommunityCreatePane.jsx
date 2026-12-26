@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeft, Shield, Clock, Sparkles } from "lucide-react";
+import { ChevronLeft, Shield, Clock, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { useCommunity } from "../../context/CommunityContext";
 
@@ -81,7 +81,7 @@ const CommunityCreatePane = () => {
       <div style={{ maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button onClick={closeMainView} style={backBtn} title="Back">
-            <ArrowLeft size={17} />
+            <ChevronLeft size={17} />
           </button>
           <div>
             <h2 style={{ margin: 0, fontFamily: "Syne, sans-serif", fontSize: 22 }}>

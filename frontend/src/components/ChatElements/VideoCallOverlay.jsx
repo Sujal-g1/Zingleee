@@ -1,6 +1,6 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDownFromLine,ArrowLeft, ArrowUpFromLine, Images, Mic, Pause, Phone, Search, Video,Forward, MoreVertical, Camera, CameraOff, MicOff, PhoneOff, RefreshCw} from 'lucide-react'; 
+import { ArrowDownFromLine,ChevronLeft, ArrowUpFromLine, Images, Mic, Pause, Phone, Search, Video,Forward, MoreVertical, Camera, CameraOff, MicOff, PhoneOff, RefreshCw} from 'lucide-react'; 
 import RightSidebar from '../RightSidebar'
 
 const VideoCallOverlay = ({

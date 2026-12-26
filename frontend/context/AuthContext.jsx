@@ -207,19 +207,19 @@ export const AuthProvider = ({children}) => {
     }, []);
 
 
-useEffect(() => {
-  const interceptor = axios.interceptors.request.use((config) => {
-    const storedToken = localStorage.getItem("token");
+    useEffect(() => {
+      const interceptor = axios.interceptors.request.use((config) => {
+        const storedToken = localStorage.getItem("token");
 
-    if (storedToken) {
-      config.headers.Authorization = `Bearer ${storedToken}`;
-    }
+        if (storedToken) {
+          config.headers.Authorization = `Bearer ${storedToken}`;
+        }
 
-    return config;
-  });
+        return config;
+      });
 
-  return () => axios.interceptors.request.eject(interceptor);
-}, []);
+      return () => axios.interceptors.request.eject(interceptor);
+    }, []);
 
   const getPrivateKey = () => getStoredPrivateKey();
 

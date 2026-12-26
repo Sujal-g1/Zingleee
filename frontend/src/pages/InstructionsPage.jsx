@@ -9,7 +9,6 @@ import {
   Users,
   Mic,
   Shield,
-  ArrowRight,
   Sparkles,
   Lock,
   EyeOff,
@@ -799,7 +798,7 @@ const InstructionsPage = () => {
             }}
             className="glass"
           >
-            <Sparkles size={11} />
+            {/* <Sparkles size={11} /> */}
 
             Getting Started
           </motion.div>
@@ -1310,7 +1309,7 @@ const InstructionsPage = () => {
             {link.desc}
           </div>
         </div>
-        <ArrowRight size={16} style={{ color: "var(--accent2)", flexShrink: 0 }} />
+        <ChevronRight size={16} style={{ color: "var(--accent2)", flexShrink: 0 }} />
       </button>
     ))}
   </div>
