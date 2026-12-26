@@ -45,6 +45,17 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    avatarType: {
+      type: String,
+      enum: ["upload", "preset", "ai"],
+      default: "upload",
+    },
+
+    avatarId: {
+      type: String,
+      default: "",
+    },
+
     bio: {
       type: String,
       maxlength: 150,

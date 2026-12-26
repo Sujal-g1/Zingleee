@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import assets from '../../assets/assets';
 import { AuthContext } from '../../../context/AuthContext';
 import { Pen } from 'lucide-react';
+import { resolveUserAvatar } from "../../lib/avatars";
 
 const SidebarUserProfile = () => {
 
@@ -21,12 +22,12 @@ const SidebarUserProfile = () => {
         flexShrink: 0, 
         background: 'rgba(0,0,0,0.1)',
       }}>
-        <img
-          src={authUser?.profilePic || assets.avatar_icon}
-          alt=""
-          onClick={() => navigate('/profile')}
-          style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-color)', cursor: 'pointer' }}
-        />
+       <img
+        src={resolveUserAvatar(authUser, assets.avatar_icon)}
+        alt={authUser?.fullName || "Profile"}
+        onClick={() => navigate('/profile')}
+        style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-color)', cursor: 'pointer' }}
+      />
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {authUser?.fullName}

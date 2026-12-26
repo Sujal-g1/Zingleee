@@ -6,6 +6,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import assets from '../assets/assets'
 import { Mic, Phone, Video, BellOff, Ban, Images, UserRound } from 'lucide-react'; 
+import { resolveUserAvatar } from "../lib/avatars";
 
 const RightSidebar = () => {
   const { selectedUser, messages, getUsers, setSelectedUser } = useContext(ChatContext);
@@ -78,7 +79,8 @@ const RightSidebar = () => {
           </svg>
 
           <img
-            src={selectedUser?.profilePic || assets.avatar_icon}
+            // src={selectedUser?.profilePic || assets.avatar_icon}
+            src={resolveUserAvatar(selectedUser, assets.avatar_icon)}
             alt=""
             style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)', display: 'block' }}
           />

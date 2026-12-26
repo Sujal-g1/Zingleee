@@ -4,6 +4,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { ChatContext } from '../../../context/ChatContext';
 import assets from '../../assets/assets';
+import { resolveUserAvatar } from "../../lib/avatars";
 
 const FriendsContainer = ({ friendTab,setFriendTab,searchInput }) => {
 
@@ -84,7 +85,9 @@ const FriendsContainer = ({ friendTab,setFriendTab,searchInput }) => {
                       }}
                     >
                       <>
-        <img src={user?.profilePic || assets.avatar_icon}
+        <img 
+        // src={user?.profilePic || assets.avatar_icon}
+        src={resolveUserAvatar(selectedUser, assets.avatar_icon)}
           alt=""
           style={{
             width: 42,

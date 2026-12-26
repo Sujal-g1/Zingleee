@@ -339,6 +339,7 @@ console.log("==================================");
 // };
 
 // Firebase / Google / Email Login
+
 export const firebaseLogin = async (req, res) => {
   try {
     const {
@@ -642,33 +643,24 @@ export const firebaseLogin = async (req, res) => {
 // Update profile
 export const updateProfile = async (req, res) => {
   try {
-    const { profilePic, bio, fullName, username } = req.body;
+    const { profilePic, bio, fullName, username, avatarType, avatarId } = req.body;
     const userId = req.user._id;
 
     const updateData = {};
 
-    // Update bio
     if (bio !== undefined) {
       updateData.bio = bio;
     }
 
-    // Update full name
     if (fullName !== undefined) {
       updateData.fullName = fullName;
     }
 
-    // Update username
     if (username !== undefined) {
       const cleanUsername = username.toLowerCase().trim();
 
-      const existing = await User.findOne({
-        username: cleanUsername,
-      });
-
-      if (
-        existing &&
-        existing._id.toString() !== userId.toString()
-      ) {
+      const existing = await User.findOne({ username: cleanUsername });
+      if (existing && existing._id.toString() !== userId.toString()) {
         return res.status(400).json({
           success: false,
           message: "Username already taken",
@@ -678,20 +670,35 @@ export const updateProfile = async (req, res) => {
       updateData.username = cleanUsername;
     }
 
-    // Update profile picture
-    if (profilePic) {
-      const upload = await cloudinary.uploader.upload(profilePic);
+    // Handle avatar / profile picture
+    if (avatarType === "preset" && avatarId) {
+      updateData.avatarType = "preset";
+      updateData.avatarId = avatarId;
+      updateData.profilePic = profilePic || "";
+    } else if (profilePic) {
+      const isRemoteUrl =
+        profilePic.startsWith("http://") || profilePic.startsWith("https://");
 
-      updateData.profilePic = upload.secure_url;
+      if (isRemoteUrl) {
+        updateData.profilePic = profilePic;
+      } else {
+        const upload = await cloudinary.uploader.upload(profilePic, {
+          folder: "zingleee/avatars",
+        });
+        updateData.profilePic = upload.secure_url;
+      }
+
+      updateData.avatarType = avatarType || "upload";
+      updateData.avatarId = "";
+    } else if (avatarType !== undefined) {
+      updateData.avatarType = avatarType;
+      if (avatarId !== undefined) updateData.avatarId = avatarId;
     }
 
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      updateData,
-      {
-        new: true,
-      }
-    );
+    const updatedUser = await User.findByIdAndUpdate(userId, updateData, {
+      new: true,
+      runValidators: true,
+    });
 
     res.json({
       success: true,
@@ -699,8 +706,7 @@ export const updateProfile = async (req, res) => {
     });
   } catch (error) {
     console.log(error.message);
-
-    res.json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ChatContext } from "../../../context/ChatContext";
 import { AuthContext } from "../../../context/AuthContext";
 import assets from "../../assets/assets";
+import { resolveUserAvatar } from "../../lib/avatars";
 import { ArrowLeft, Phone, Video, MoreVertical } from "lucide-react";
 
 
@@ -106,7 +107,8 @@ const ChatNavbar = ({
   {/* ---- 2. Avatar Container ---- */}
   <div style={{ position: 'relative', flexShrink: 0, zIndex: 10 }}> 
     <img
-      src={selectedUser?.profilePic || assets.avatar_icon}
+      // src={selectedUser?.profilePic || assets.avatar_icon}
+      src={resolveUserAvatar(selectedUser, assets.avatar_icon)}
       alt=""
       style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-color)' }}
     />
