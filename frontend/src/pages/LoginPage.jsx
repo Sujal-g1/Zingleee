@@ -36,11 +36,10 @@ const LoginPage = () => {
 
   // Email verification screen
   const [verificationSent, setVerificationSent] = useState(false);
-
   const { login } = useContext(AuthContext);
-
   const { theme, setTheme, THEMES, } = useTheme();
 
+  const activeIndex = currentState === "Login" ? 1 : 0;
 
   // EMAIL AUTHENTICATION
   const handleEmailAuth = async () => {
@@ -243,69 +242,69 @@ const LoginPage = () => {
     }
   };
 
-const handleGoogleLogin = async () => {
-   if (isGoogleLoading) return;
+  const handleGoogleLogin = async () => {
+    if (isGoogleLoading) return;
 
-  setIsGoogleLoading(true);
-  try {
-    const result = await signInWithPopup( auth,provider );0
+    setIsGoogleLoading(true);
+    try {
+      const result = await signInWithPopup( auth,provider );0
 
-    const token = await result.user.getIdToken();
+      const token = await result.user.getIdToken();
 
-    const res = await axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/api/auth/firebase-login`,
-      { token, provider: "google",}
-    );
-
-    if (res.data.success) {
-      await login("google", res.data);
-    } else {
-      toast.error(
-        res.data.message || "Google login failed."
+      const res = await axios.post(
+        `${import.meta.env.VITE_BACKEND_URL}/api/auth/firebase-login`,
+        { token, provider: "google",}
       );
-    }
 
-  } catch (error) {
+      if (res.data.success) {
+        await login("google", res.data);
+      } else {
+        toast.error(
+          res.data.message || "Google login failed."
+        );
+      }
 
-    // console.error(
-    //   "Google login error:",
-    //   error
-    // );
+    } catch (error) {
 
-    if (
-      error.code ===
-      "auth/popup-closed-by-user"
-    ) {
-      return;
-    }
+      // console.error(
+      //   "Google login error:",
+      //   error
+      // );
 
-    if (
-      error.code ===
-      "auth/popup-blocked"
-    ) {
+      if (
+        error.code ===
+        "auth/popup-closed-by-user"
+      ) {
+        return;
+      }
+
+      if (
+        error.code ===
+        "auth/popup-blocked"
+      ) {
+        toast.error(
+          "Google login popup was blocked. Please allow popups for Zingleee."
+        );
+        return;
+      }
+
+      if (
+        error.code ===
+        "auth/network-request-failed"
+      ) {
+        toast.error(
+          "Network error. Please check your internet connection."
+        );
+        return;
+      }
+
       toast.error(
-        "Google login popup was blocked. Please allow popups for Zingleee."
+        "Google login failed. Please try again."
       );
-      return;
+    }finally {
+      setIsGoogleLoading(false);
     }
-
-    if (
-      error.code ===
-      "auth/network-request-failed"
-    ) {
-      toast.error(
-        "Network error. Please check your internet connection."
-      );
-      return;
-    }
-
-    toast.error(
-      "Google login failed. Please try again."
-    );
-  }finally {
-    setIsGoogleLoading(false);
-  }
-};
+  };
 
 
 // const handleGoogleLogin = async () => {
@@ -381,7 +380,6 @@ const handleGoogleLogin = async () => {
   }
 
   };
-
 
   // EMAIL VERIFICATION
   const handleVerifiedEmail = async () => {
@@ -596,16 +594,10 @@ useEffect(() => {
               style={{
                 fontFamily:
                   "Syne, sans-serif",
-
                 fontWeight: 800,
-
                 fontSize: 26,
-
-                letterSpacing:
-                  "-0.02em",
-
+                letterSpacing:"-0.02em",
                 color: "white",
-
                 margin: 0,
               }}
             >
@@ -640,57 +632,71 @@ useEffect(() => {
           </div>
 
               {/* LOGIN / SIGNUP TABS */}
-          <div
-            style={{
-              display: "flex",
-              background:"rgba(255,255,255,0.05)",
-              border:"1px solid rgba(255,255,255,0.08)",
-              borderRadius: 50,
-              padding: 4,
-              marginBottom: 28,
-            }}
-          >
 
-            {["Sign up", "Login"].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                disabled={isLoading}
-                 onClick={() => {  if (!isLoading) {switchState(tab);}}}
-                style={{
-                  flex: 1,
-                  padding: "9px 0",
-                  borderRadius: 50,
-                  border: "none",
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  fontFamily:"Outfit, sans-serif",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  transition:"all 0.25s ease",
-                  background:
-                    currentState === tab
-                      ? "linear-gradient(135deg, var(--accent), var(--accent2))"
-                      : "transparent",
+<div
+  style={{
+    position: "relative",
+    display: "flex",
+    background: "rgba(255,255,255,0.05)",
+    border: "1px solid var(--border-color)",
+    borderRadius: 50,
+    padding: 4,
+    marginBottom: 28,
+    overflow: "hidden",
+  }}
+>
+  {/* Single GPU-accelerated sliding indicator */}
+  <div
+    aria-hidden="true"
+    style={{
+      position: "absolute",
+      top: 4,
+      bottom: 4,
+      left: 4,
+      width: "calc(50% - 4px)",
+      borderRadius: 50,
+      background: "linear-gradient(135deg, var(--accent), var(--accent2))",
+      boxShadow: "0 4px 16px var(--glow)",
+      transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
+      transition: "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)",
+      willChange: "transform",
+      pointerEvents: "none",
+    }}
+  />
 
-                  color:
-                    currentState === tab
-                      ? "white"
-                      : "rgba(255,255,255,0.45)",
+  {["Sign up", "Login"].map((tab) => {
+    const isActive = currentState === tab;
+    return (
+      <button
+        key={tab}
+        type="button"
+        disabled={isLoading}
+        onClick={() => {
+          if (!isLoading) switchState(tab);
+        }}
+        style={{
+          position: "relative",
+          zIndex: 1,
+          flex: 1,
+          padding: "9px 0",
+          borderRadius: 50,
+          border: "none",
+          background: "transparent",
+          cursor: isLoading ? "not-allowed" : "pointer",
+          fontFamily: "Outfit, sans-serif",
+          fontSize: 14,
+          fontWeight: 600,
+          color: isActive ? "#fff" : "rgba(255,255,255,0.5)",
+          transition: "color 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+          WebkitTapHighlightColor: "transparent",
+        }}
+      >
+        {tab}
+      </button>
+    );
+  })}
+</div>
 
-                  boxShadow:
-                    currentState === tab
-                      ? "0 4px 15px var(--glow)"
-                      : "none",
-                }}
-              >
-
-                {tab}
-
-              </button>
-
-            ))}
-
-          </div>
 
               {/* EMAIL VERIFICATION */}
           {verificationSent ? (
