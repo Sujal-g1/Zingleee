@@ -87,10 +87,10 @@ Try it here: ${liveUrl}`;
   };
 
   const menuItems = [
-    { icon: <UserRound size={16} />, label: 'Edit Profile', action: () => { navigate('/profile'); setMenuOpen(false); } },
+    // { icon: <UserRound size={16} />, label: 'Edit Profile', action: () => { navigate('/profile'); setMenuOpen(false); } },
     { icon: <Palette size={16} />, label: 'Themes', action: () => { setShowThemes(!showThemes); setMenuOpen(false); } },
     { icon: <Megaphone size={16} />, label: 'Zingleee voice', action: () => { navigate('/voice'); setMenuOpen(false); } },
-    { icon: <Settings size={16} />, label: 'Settings', action: () => setMenuOpen(false) },
+    // { icon: <Settings size={16} />, label: 'Settings', action: () => setMenuOpen(false) },
     {
       icon: notifMuted ? <BellOff size={16} /> : <BellRing size={16} />,
       label: notifMuted ? 'Unmute Alerts' : 'Mute Alerts',
@@ -135,6 +135,8 @@ Try it here: ${liveUrl}`;
               top: '120%',
               right: 0,
               zIndex: 60,
+              transformOrigin: 'top right',
+              maxWidth: 'calc(100vw - 24px)',
               minWidth: 180,
               padding: 8,
               borderRadius: 18,

@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronLeft,
   Heart,
   Lightbulb,
   MessageCircle,
@@ -274,7 +275,7 @@ const VoicePage = () => {
               fontWeight: 600,
             }}
           >
-            <ArrowLeft size={14} />
+            <ChevronLeft size={14} />
 
             Back to Home
           </motion.button>
@@ -1601,7 +1602,7 @@ const VoicePage = () => {
               fontWeight: 600,
             }}
           >
-            <ArrowLeft size={14} />
+            <ChevronLeft size={14} />
 
             Back to Home
           </motion.button>
@@ -1611,6 +1612,7 @@ const VoicePage = () => {
             END
         =================================================== */}
 
+        <main>
         <section
           style={{
             minHeight: "65vh",
@@ -1690,7 +1692,7 @@ const VoicePage = () => {
         >
           For further communication, partnerships, or business inquiries,
           <br />
-          reach us at{" "}
+          reach us at - {"  "}
           <a
             href="mailto:connect.with.zingleee@gmail.com"
             style={{
@@ -1700,12 +1702,43 @@ const VoicePage = () => {
               fontSize:"15px"
             }}
           >
-            connect.with.zingleee@gmail.com
+            sujalgarg.work@gmail.com
           </a>
         </p>
 
           </motion.div>
         </section>
+
+        <div
+          style={{
+            padding: "0 24px 64px",
+            textAlign: "center",
+          }}
+        >
+          <div
+            style={{
+              width: 48,
+              height: 1,
+              margin: "0 auto 18px",
+              background: "rgba(255,255,255,.1)",
+            }}
+          />
+          <p
+            style={{
+              margin: 0,
+              fontFamily: "monospace",
+              fontSize: 10,
+              letterSpacing: ".14em",
+              color: "rgba(255,255,255,.26)",
+            }}
+          >
+            © {new Date().getFullYear()} ZINGLEEE · by Sujal Garg
+          </p>
+        </div>
+
+      </main>
+
+        
       </main>
     </div>
   );

@@ -87,7 +87,7 @@ const FriendsContainer = ({ friendTab,setFriendTab,searchInput }) => {
                       <>
         <img 
         // src={user?.profilePic || assets.avatar_icon}
-        src={resolveUserAvatar(selectedUser, assets.avatar_icon)}
+        src={resolveUserAvatar(user, assets.avatar_icon)}
           alt=""
           style={{
             width: 42,
